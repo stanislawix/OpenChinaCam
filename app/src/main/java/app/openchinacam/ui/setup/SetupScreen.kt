@@ -81,6 +81,13 @@ class SetupActions(
 )
 
 /** Stateful entry: owns permission launcher, system back and leaving the flow. */
+/** Android 12+ ignores a FINE-only request, so COARSE goes with it. */
+fun scanPermissions(sdk: Int): List<String> = buildList {
+    add("android.permission.ACCESS_FINE_LOCATION")
+    add("android.permission.ACCESS_COARSE_LOCATION")
+    if (sdk >= 33) add("android.permission.NEARBY_WIFI_DEVICES")
+}
+
 @Composable
 fun SetupScreen(vm: SetupViewModel, onExit: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -89,7 +96,8 @@ fun SetupScreen(vm: SetupViewModel, onExit: () -> Unit) {
     val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         // Denied and Android will not ask again: only the app's system settings can grant it now.
         val act = context as? android.app.Activity
-        blocked = r.values.any { !it } && act?.shouldShowRequestPermissionRationale(android.Manifest.permission.ACCESS_FINE_LOCATION) == false
+        // Approximate-only location still hides SSIDs, so FINE decides.
+        blocked = r[android.Manifest.permission.ACCESS_FINE_LOCATION] != true && act?.shouldShowRequestPermissionRationale(android.Manifest.permission.ACCESS_FINE_LOCATION) == false
         vm.startScan()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.rescanIfProblem() }
@@ -107,9 +115,7 @@ fun SetupScreen(vm: SetupViewModel, onExit: () -> Unit) {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)))
             },
             requestPermission = {
-                val p = mutableListOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
-                if (android.os.Build.VERSION.SDK_INT >= 33) p += android.Manifest.permission.NEARBY_WIFI_DEVICES
-                perms.launch(p.toTypedArray())
+                perms.launch(scanPermissions(android.os.Build.VERSION.SDK_INT).toTypedArray())
             },
             openWifiSettings = { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) },
         ),
