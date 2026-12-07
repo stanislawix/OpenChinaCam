@@ -121,5 +121,8 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun setupFindSmall() = shot("setup-find-small", true, setup(find), 36)
     @Test @Config(qualifiers = SMALL) fun setupNetworkSmall() = shot("setup-network-small", true, setup(network), 36)
     @Test @Config(qualifiers = SMALL) fun setupServerSmall() = shot("setup-server-small", true, setup(server), 36)
+    @Test @Config(qualifiers = SMALL) fun setupSendSmall() = shot("setup-send-small", true, setup(sending), 36)
+    @Test @Config(qualifiers = SMALL) fun setupTurnSmall() =
+        shot("setup-turn-small", true, setup(done, Signature(-32f, 0f, Phase.REPLY, LightState.HALF)), 36)
     @Test @Config(qualifiers = SMALL) fun setupDoneSmall() = shot("setup-done-small", true, setup(done, Signature(0f, 1f, Phase.READY)), 36)
 }

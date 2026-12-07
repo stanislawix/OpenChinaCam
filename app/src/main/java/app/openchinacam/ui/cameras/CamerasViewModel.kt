@@ -8,7 +8,6 @@ import app.openchinacam.driver.CameraShape
 import app.openchinacam.setup.ServerAddress
 import app.openchinacam.setup.VENDOR_SERVER
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -82,7 +81,7 @@ sealed interface ListDate {
 
 fun formatListDate(epochMs: Long, now: Instant, zone: ZoneId): ListDate {
     val t = Instant.ofEpochMilli(epochMs).atZone(zone)
-    return if (t.toLocalDate() == LocalDate.ofInstant(now, zone)) ListDate.Today(hhmm.format(t)) else ListDate.Day(listDay.format(t))
+    return if (t.toLocalDate() == now.atZone(zone).toLocalDate()) ListDate.Today(hhmm.format(t)) else ListDate.Day(listDay.format(t))
 }
 
 fun formatDetailDate(epochMs: Long, zone: ZoneId): String = detailFmt.format(Instant.ofEpochMilli(epochMs).atZone(zone))
