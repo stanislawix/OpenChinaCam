@@ -6,6 +6,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -41,6 +42,11 @@ class CameraApConnectorTest {
         val r = Fake { avail, _, _ -> avail(ready) }
         assertEquals("192.168.1.1", CameraApConnector(r).withCameraNetwork("ap") { _, host -> host })
         assertEquals(1, r.released)
+    }
+
+    @Test fun anyLocalGatewayIsSkipped() = runTest {
+        val r = Fake { avail, gw, _ -> avail(ready); gw("0.0.0.0") }
+        assertEquals("192.168.1.1", CameraApConnector(r).withCameraNetwork("ap") { _, host -> host })
     }
 
     @Test fun throwingRequestReturnsNull() = runTest {
@@ -110,6 +116,35 @@ class WifiScannerTest {
 
     private fun sr(ssid: String, level: Int) = android.net.wifi.ScanResult().apply {
         SSID = ssid; this.level = level; frequency = 2437; capabilities = "[ESS]"
+    }
+
+    private fun sr(ssid: String, level: Int, freq: Int, caps: String = "[WPA2-PSK-CCMP][ESS]") = android.net.wifi.ScanResult().apply {
+        SSID = ssid; this.level = level; frequency = freq; capabilities = caps
+    }
+
+    @Test fun dualBandKeeps24GhzEntry() = runTest {
+        granted()
+        val shadow = shadowOf(ctx.getSystemService(WifiManager::class.java))
+        shadow.setStartScanSucceeds(false)
+        shadow.setScanResults(listOf(sr("Home", -40, 5180), sr("Home", -60, 2437), sr("Five", -50, 5180)))
+        val nets = (WifiScanner(ctx).scan().take(2).toList()[1] as ScanState.Results).networks
+        assertEquals(listOf("Five" to 5180, "Home" to 2437), nets.map { it.ssid to it.frequencyMhz })
+    }
+
+    @Test fun locationOff() = runTest {
+        granted()
+        shadowOf(ctx.getSystemService(android.location.LocationManager::class.java)).setLocationEnabled(false)
+        assertEquals(ScanState.Problem(ScanProblem.LOCATION_OFF), WifiScanner(ctx).scan().first())
+    }
+
+    @Test fun rescansPeriodically() = runTest {
+        granted()
+        shadowOf(ctx.getSystemService(WifiManager::class.java)).setStartScanSucceeds(false)
+        val got = mutableListOf<ScanState>()
+        val job = launch { WifiScanner(ctx, rescanMs = 1_000).scan().collect { got += it } }
+        advanceTimeBy(2_500); runCurrent()
+        job.cancel()
+        assertEquals(3, got.count { it == ScanState.Problem(ScanProblem.THROTTLED) })
     }
 
     @Test fun throttledStillEmitsCachedDeduplicatedStrongest() = runTest {

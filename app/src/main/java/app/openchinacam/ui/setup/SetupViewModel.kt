@@ -155,7 +155,9 @@ class SetupViewModel(
             }
             if (result is SetupResult.Accepted) {
                 uid = result.uid
-                if (s.serverChoice != ServerChoice.VENDOR && s.defaultServer == null) setDefaultServer(server)
+                if (s.serverChoice != ServerChoice.VENDOR && s.defaultServer == null) {
+                    try { setDefaultServer(server) } catch (e: CancellationException) { throw e } catch (e: Exception) { /* camera is configured; no default is acceptable */ }
+                }
                 _state.update { it.copy(step = Step.DONE, sending = false, result = result, family = family, shape = family.defaultShape) }
             } else {
                 _state.update { it.copy(sending = false, result = result, notACamera = notCamera) }

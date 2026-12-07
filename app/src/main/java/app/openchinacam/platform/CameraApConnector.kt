@@ -79,7 +79,7 @@ class CameraApConnector internal constructor(private val requester: NetworkReque
         val available = CompletableDeferred<SocketFactory?>()
         val gateway = CompletableDeferred<String>()
         val handle = try {
-            requester.request(apSsid, { available.complete(it) }, { gateway.complete(it) }, { available.complete(null) })
+            requester.request(apSsid, { available.complete(it) }, { if (!java.net.InetAddress.getByName(it).isAnyLocalAddress) gateway.complete(it) }, { available.complete(null) })
         } catch (e: Exception) { // SecurityException, too many requests: same outcome as a declined prompt
             return null
         }

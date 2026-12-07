@@ -19,6 +19,7 @@ import app.openchinacam.ui.cameras.CameraDetailScreen
 import app.openchinacam.ui.cameras.CamerasScreen
 import app.openchinacam.ui.cameras.CamerasState
 import app.openchinacam.platform.NearbyNetwork
+import app.openchinacam.platform.Security
 import app.openchinacam.platform.ScanState
 import app.openchinacam.setup.InputError
 import app.openchinacam.ui.setup.Phase
@@ -89,13 +90,13 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun emptySmall() = shot("empty-small", true, list(true, empty), 36)
 
     // --- setup flow ---
-    private val apZiot = NearbyNetwork("ZIOTA_880012345678", 2437, false, false, -50)
-    private val apRobot = NearbyNetwork("robot_A1B2C3", 2412, false, false, -60)
-    private val apUnknown = NearbyNetwork("HX-CAM-77", 2412, false, false, -62)
-    private val home = NearbyNetwork("MyHomeNet", 2412, true, true, -50)
+    private val apZiot = NearbyNetwork("ZIOTA_880012345678", 2437, false, Security.OPEN, -50)
+    private val apRobot = NearbyNetwork("robot_A1B2C3", 2412, false, Security.OPEN, -60)
+    private val apUnknown = NearbyNetwork("HX-CAM-77", 2412, false, Security.OPEN, -62)
+    private val home = NearbyNetwork("MyHomeNet", 2412, true, Security.WPA2, -50)
     private val homes = listOf(
-        home, NearbyNetwork("MyHomeNet-Garaz", 2412, true, true, -75),
-        NearbyNetwork("MyHomeNet-5G", 5180, true, true, -50), NearbyNetwork("Sasiad-2G4", 2412, true, true, -75),
+        home, NearbyNetwork("MyHomeNet-Garaz", 2412, true, Security.WPA2, -75),
+        NearbyNetwork("MyHomeNet-5G", 5180, true, Security.WPA2, -50), NearbyNetwork("Sasiad-2G4", 2412, true, Security.WPA2, -75),
     )
     private val base = SetupState(defaultServer = default, serverChoice = ServerChoice.MINE, selectedAp = apZiot, selectedTarget = home, password = "password12")
     private fun setup(st: SetupState, sig: Signature = Signature(0f, 0f, Phase.SENDING)): @Composable () -> Unit = { SetupContent(st, SetupActions(), sig) }

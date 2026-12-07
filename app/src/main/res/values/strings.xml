@@ -54,11 +54,14 @@
     <string name="find_hint">Nie widać kamery? Sprawdź, czy lampka miga.</string>
     <string name="ap_ziot_sub">Z-IOT CAM · np. żarówka W12</string>
     <string name="ap_unsupported_sub">%1$s · jeszcze nieobsługiwana</string>
-    <string name="ap_unknown_sub">Nieznana kamera. Sprawdzę, czy to obsługiwana kamera</string>
+    <string name="ap_unknown_sub">Nieznana kamera. Sprawdzę, czy to obsługiwana. Wyślesz hasło do Wi-Fi do tego urządzenia.</string>
     <string name="perm_rationale">Android pokazuje nazwy sieci Wi-Fi tylko aplikacjom z dostępem do lokalizacji. Aplikacja nie zapisuje ani nie wysyła Twojej lokalizacji.</string>
     <string name="perm_grant">Zezwól na dostęp</string>
     <string name="wifi_off">Wi-Fi jest wyłączone.</string>
     <string name="wifi_enable">Włącz Wi-Fi</string>
+    <string name="location_off">Włącz lokalizację w telefonie — bez niej Android nie pokazuje sieci Wi-Fi.</string>
+    <string name="location_enable">Włącz lokalizację</string>
+    <string name="find_rescan">Szukaj ponownie</string>
     <string name="scan_throttled">Android ogranicza skanowanie — lista może być sprzed chwili.</string>
 
     <string name="net_title">Do jakiej sieci?</string>
@@ -66,6 +69,9 @@
     <string name="net_none">Nie widzę żadnej sieci Wi-Fi z hasłem.</string>
     <string name="net_ok">2,4 GHz · WPA2 · %1$s</string>
     <string name="net_5ghz">5 GHz · kamera jej nie widzi</string>
+    <string name="net_enterprise">Enterprise · kamera jej nie obsłuży</string>
+    <string name="net_other">Zabezpieczenie, którego kamera nie obsłuży</string>
+    <string name="net_transition_warn">Tryb WPA2/WPA3 — kamera może się nie połączyć. Ustaw w routerze samo WPA2.</string>
     <string name="net_wpa3">WPA3 · kamera jej nie obsłuży</string>
     <string name="signal_great">bardzo dobry sygnał</string>
     <string name="signal_good">dobry sygnał</string>

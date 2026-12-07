@@ -9,6 +9,7 @@ import app.openchinacam.driver.SetupRequest
 import app.openchinacam.driver.SetupResult
 import app.openchinacam.platform.CameraNetwork
 import app.openchinacam.platform.NearbyNetwork
+import app.openchinacam.platform.Security
 import app.openchinacam.platform.ScanProblem
 import app.openchinacam.platform.ScanState
 import app.openchinacam.setup.InputError
@@ -62,12 +63,12 @@ class SetupViewModelTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private val ziot = NearbyNetwork("ZIOTA_880012345678", 2437, false, false, -50)
-    private val robot = NearbyNetwork("robot_A1B2C3", 2412, false, false, -60)
-    private val unknown = NearbyNetwork("HX-CAM-77", 2412, false, false, -62)
-    private val secured5 = NearbyNetwork("MyHomeNet-5G", 5180, true, true, -50)
-    private val home = NearbyNetwork("MyHomeNet", 2412, true, true, -50)
-    private val wpa3 = NearbyNetwork("Sae-only", 2412, true, false, -50)
+    private val ziot = NearbyNetwork("ZIOTA_880012345678", 2437, false, Security.OPEN, -50)
+    private val robot = NearbyNetwork("robot_A1B2C3", 2412, false, Security.OPEN, -60)
+    private val unknown = NearbyNetwork("HX-CAM-77", 2412, false, Security.OPEN, -62)
+    private val secured5 = NearbyNetwork("MyHomeNet-5G", 5180, true, Security.WPA2, -50)
+    private val home = NearbyNetwork("MyHomeNet", 2412, true, Security.WPA2, -50)
+    private val wpa3 = NearbyNetwork("Sae-only", 2412, true, Security.WPA3_ONLY, -50)
     private val def = ServerAddress("192.168.0.50", 8882)
 
     private val scan = MutableSharedFlow<ScanState>(replay = 1)
@@ -78,10 +79,11 @@ class SetupViewModelTest {
     private val defaults = MutableStateFlow<ServerAddress?>(def)
 
     private var upsertFails = false
+    private var defaultFails = false
 
     private fun vm() = SetupViewModel(
         scan = { scan }, network = net, defaultServer = defaults,
-        setDefaultServer = { defaultSet = it }, upsert = { if (upsertFails) throw java.io.IOException("disk"); saved += it },
+        setDefaultServer = { if (defaultFails) throw java.io.IOException("store"); defaultSet = it }, upsert = { if (upsertFails) throw java.io.IOException("disk"); saved += it },
         driverFor = { if (it == CameraFamily.ZIOT) driver else null }, ziot = driver,
         now = { 1234L }, tzMinutes = { 60 }, defaultName = { "Kamera ${it.takeLast(4)}" },
     )
@@ -228,6 +230,25 @@ class SetupViewModelTest {
         defaultSet = null; defaults.value = def
         val v2 = vm(); v2.toServer(); v2.chooseServer(ServerChoice.OTHER); v2.setOtherServer("10.0.0.5:9000"); v2.next()
         assertNull(defaultSet)
+    }
+
+    @Test fun defaultServerWriteFailureDoesNotBreakSuccess() {
+        defaults.value = null; defaultFails = true
+        results(ziot, home); val vm = vm(); vm.toServer()
+        vm.setOtherServer("10.0.0.5:9000"); vm.next()
+        assertEquals(Step.DONE, vm.state.value.step)
+    }
+
+    @Test fun enterpriseIsNotSelectable() {
+        val eap = NearbyNetwork("Corp", 2412, true, Security.ENTERPRISE, -50)
+        results(ziot, eap); val vm = vm()
+        vm.selectTarget(eap); assertNull(vm.state.value.selectedTarget)
+    }
+
+    @Test fun transitionIsSelectable() {
+        val t = NearbyNetwork("Mixed", 2412, true, Security.WPA2_WPA3, -50)
+        results(ziot, t); val vm = vm()
+        vm.selectTarget(t); assertEquals(t, vm.state.value.selectedTarget)
     }
 
     @Test fun vendorServerNeverBecomesDefault() {

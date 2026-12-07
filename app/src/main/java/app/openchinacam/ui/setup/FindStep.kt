@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ internal fun ColumnScope.FindStep(state: SetupState, a: SetupActions, small: Boo
                 ScanProblem.NO_PERMISSION -> if (permissionBlocked) Problem(stringResource(R.string.perm_rationale), stringResource(R.string.perm_open_settings), a.openAppSettings)
                 else Problem(stringResource(R.string.perm_rationale), stringResource(R.string.perm_grant), a.requestPermission)
                 ScanProblem.WIFI_OFF -> Problem(stringResource(R.string.wifi_off), stringResource(R.string.wifi_enable), a.openWifiSettings)
+                ScanProblem.LOCATION_OFF -> Problem(stringResource(R.string.location_off), stringResource(R.string.location_enable), a.openLocationSettings)
                 else -> {
                     Text(
                         stringResource(if (state.scan == null) R.string.find_searching else R.string.find_nearby),
@@ -65,6 +67,7 @@ internal fun ColumnScope.FindStep(state: SetupState, a: SetupActions, small: Boo
                     state.aps.forEach { ap ->
                         ApRow(ap, ap == state.selectedAp, small) { a.selectAp(ap) }
                     }
+                    TextButton(a.rescan, Modifier.padding(start = 8.dp)) { Text(stringResource(R.string.find_rescan), style = MaterialTheme.typography.labelLarge) }
                 }
             }
         }

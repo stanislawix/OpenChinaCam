@@ -78,9 +78,10 @@ class SetupActions(
     val openAppSettings: () -> Unit = {},
     val requestPermission: () -> Unit = {},
     val openWifiSettings: () -> Unit = {},
+    val openLocationSettings: () -> Unit = {},
+    val rescan: () -> Unit = {},
 )
 
-/** Stateful entry: owns permission launcher, system back and leaving the flow. */
 /** Android 12+ ignores a FINE-only request, so COARSE goes with it. */
 fun scanPermissions(sdk: Int): List<String> = buildList {
     add("android.permission.ACCESS_FINE_LOCATION")
@@ -88,6 +89,7 @@ fun scanPermissions(sdk: Int): List<String> = buildList {
     if (sdk >= 33) add("android.permission.NEARBY_WIFI_DEVICES")
 }
 
+/** Stateful entry: owns permission launcher, system back and leaving the flow. */
 @Composable
 fun SetupScreen(vm: SetupViewModel, onExit: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -118,6 +120,8 @@ fun SetupScreen(vm: SetupViewModel, onExit: () -> Unit) {
                 perms.launch(scanPermissions(android.os.Build.VERSION.SDK_INT).toTypedArray())
             },
             openWifiSettings = { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) },
+            openLocationSettings = { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) },
+            rescan = vm::startScan,
         ),
         permissionBlocked = blocked,
     )

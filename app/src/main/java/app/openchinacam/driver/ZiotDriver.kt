@@ -66,7 +66,7 @@ class ZiotDriver(
 
     /** Blocking socket calls ignore coroutine cancellation: closing the socket from a watcher unblocks them at once. */
     private fun <T> CoroutineScope.guarded(s: java.net.Socket, block: () -> T): T {
-        val watcher = launch { try { awaitCancellation() } finally { runCatching { s.close() } } }
+        val watcher = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { runCatching { s.close() } } }
         try { return block() } finally { watcher.cancel() }
     }
 

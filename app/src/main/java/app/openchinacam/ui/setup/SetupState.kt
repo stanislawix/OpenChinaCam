@@ -5,6 +5,7 @@ import app.openchinacam.driver.CameraShape
 import app.openchinacam.driver.SetupResult
 import app.openchinacam.platform.NearbyNetwork
 import app.openchinacam.platform.ScanState
+import app.openchinacam.platform.Security
 import app.openchinacam.setup.InputError
 import app.openchinacam.setup.Parsed
 import app.openchinacam.setup.ServerAddress
@@ -19,7 +20,7 @@ enum class ServerChoice { MINE, OTHER, VENDOR }
 val NearbyNetwork.cameraSelectable: Boolean get() = family?.supported ?: true
 
 /** The home network must be 2.4 GHz and WPA2: that is all the camera can join. */
-val NearbyNetwork.targetSelectable: Boolean get() = is24GHz && wpa2
+val NearbyNetwork.targetSelectable: Boolean get() = is24GHz && (security == Security.WPA2 || security == Security.WPA2_WPA3)
 
 data class SetupState(
     val step: Step = Step.FIND,

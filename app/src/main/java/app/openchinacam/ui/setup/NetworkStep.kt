@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import app.openchinacam.R
 import app.openchinacam.driver.CameraShape
 import app.openchinacam.platform.NearbyNetwork
+import app.openchinacam.platform.Security
 import app.openchinacam.ui.art.CameraArt
 import app.openchinacam.ui.art.LightState
 import app.openchinacam.ui.theme.Dimens
@@ -82,10 +83,16 @@ internal fun ColumnScope.NetworkStep(state: SetupState, a: SetupActions, small: 
                     val sel = t == state.selectedTarget
                     val sub = when {
                         !t.is24GHz -> stringResource(R.string.net_5ghz)
-                        !t.wpa2 -> stringResource(R.string.net_wpa3)
+                        t.security == Security.ENTERPRISE -> stringResource(R.string.net_enterprise)
+                        t.security == Security.WPA3_ONLY -> stringResource(R.string.net_wpa3)
+                        !t.targetSelectable -> stringResource(R.string.net_other)
                         else -> stringResource(R.string.net_ok, signalText(t))
                     }
                     RadioRow(sel, t.targetSelectable, small, { a.selectTarget(t) }, t.ssid, sub) {
+                        if (sel && t.security == Security.WPA2_WPA3) Text(
+                            stringResource(R.string.net_transition_warn), Modifier.padding(top = 4.dp),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+                        )
                         if (sel) PasswordField(state, a)
                     }
                 }
