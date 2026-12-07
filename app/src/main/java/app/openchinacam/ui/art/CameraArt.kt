@@ -21,6 +21,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -29,7 +31,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.openchinacam.driver.CameraShape
 import app.openchinacam.ui.theme.OccTheme
@@ -59,26 +60,30 @@ fun CameraArt(
     panDeg: Float = 0f,
     searching: Boolean = false,
     mono: Color? = null,
-    coneLength: Dp = 300.dp,
+    viewport: Rect = Rect(0f, 0f, 240f, 300f),
+    alignment: Alignment = Alignment.TopCenter,
+    cord: Float? = null,
+    spill: Float = 0f,
+    cut: Color? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val p = if (scheme.surface.luminance() < 0.5f) DarkPalette else LightPalette
     val amber = OccTokens.coneAmber
     val ring = scheme.onSurfaceVariant
-    val cut = scheme.surface
+    val cutColor = cut ?: scheme.surface
     Canvas(modifier) {
-        val s = minOf(size.width / 240f, size.height / 300f)
+        val (s, tr) = artTransform(size, viewport, alignment, layoutDirection)
         val k = if (mono != null) 0f else when (light) { LightState.OFF -> 0f; LightState.HALF -> .45f; LightState.ON -> 1f }
         val dot = when (light) { LightState.ON -> amber; LightState.HALF -> Color(0xFFB57A2E); LightState.OFF -> Color(0xFF3A322A) }
-        withTransform({ translate((size.width - 240f * s) / 2f, 0f); scale(s, s, Offset.Zero) }) {
-            drawLamp(shape, p, mono, cut, dot, k, panDeg * .55f, coneLength.toPx() / s, amber, ring, searching)
+        withTransform({ translate(tr.x, tr.y); scale(s, s, Offset.Zero) }) {
+            drawLamp(shape, p, mono, cutColor, dot, k, panDeg * .55f, viewport, cord, spill, amber, ring, searching)
         }
     }
 }
 
 private fun DrawScope.drawLamp(
     shape: CameraShape, p: Palette, mono: Color?, cut: Color, dot: Color, k: Float, lx: Float,
-    coneLen: Float, amber: Color, ring: Color, searching: Boolean,
+    viewport: Rect, cord: Float?, spill: Float, amber: Color, ring: Color, searching: Boolean,
 ) {
     fun c(x: Color) = mono ?: x
     val m = c(p.mount); val n = c(p.neck); val col = c(p.collar); val b = c(p.body)
@@ -125,7 +130,7 @@ private fun DrawScope.drawLamp(
             Offset(-3000f, -3000f), Size(6000f, 6000f),
         )
         if (tilt != null) {
-            val cs = cone(Offset(ax, ay), tilt, coneLen)
+            val cs = cone(Offset(ax, ay), tilt, coneLength(viewport.bottom, spill, ay, tilt))
             val u = (cs.right - cs.left)
             val perp = u / u.getDistance()
             drawPath(
@@ -141,7 +146,9 @@ private fun DrawScope.drawLamp(
         }
     }
     if (top != null) {
-        drawLine(Brush.verticalGradient(0f to m.copy(alpha = 0f), 16f / top to m, startY = 0f, endY = top), Offset(120f, 0f), Offset(120f, top), 2f)
+        val y0 = cord ?: (viewport.top - 400f)
+        val brush: Brush = if (cord == null) SolidColor(m) else Brush.verticalGradient(0f to m.copy(alpha = 0f), 1f to m, startY = y0, endY = y0 + 16f)
+        drawLine(brush, Offset(120f, y0), Offset(120f, top), 2f)
     }
     when (shape) {
         CameraShape.BULB -> {
@@ -197,7 +204,7 @@ private fun deg(y: Float) = Math.toDegrees(atan2(y, 168f).toDouble()).toFloat()
 @Composable
 private fun PreviewGrid(dark: Boolean, light: LightState) = OccTheme(dark) {
     Row(Modifier.background(MaterialTheme.colorScheme.surface).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CameraShape.entries.forEach { CameraArt(it, light, Modifier.size(120.dp, 150.dp), coneLength = 120.dp) }
+        CameraShape.entries.forEach { CameraArt(it, light, Modifier.size(120.dp, 150.dp), spill = 0f) }
     }
 }
 
@@ -211,7 +218,8 @@ private fun PreviewGrid(dark: Boolean, light: LightState) = OccTheme(dark) {
 private fun MonoRow() = OccTheme(true) {
     Row(Modifier.background(MaterialTheme.colorScheme.surface).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CameraShape.entries.forEach {
-            CameraArt(it, LightState.OFF, Modifier.size(64.dp, 80.dp), mono = MaterialTheme.colorScheme.onSurfaceVariant)
+            CameraArt(it, LightState.OFF, Modifier.size(44.dp, 56.dp), mono = MaterialTheme.colorScheme.onSurfaceVariant,
+                viewport = Rect(64f, 30f, 176f, 160f), alignment = Alignment.Center, cord = 30f)
         }
     }
 }
@@ -220,6 +228,24 @@ private fun MonoRow() = OccTheme(true) {
 @Composable
 private fun BulbPanHalf() = OccTheme(true) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        CameraArt(CameraShape.BULB, LightState.HALF, Modifier.fillMaxSize(), panDeg = -32f, searching = true, coneLength = 200.dp)
+        CameraArt(CameraShape.BULB, LightState.HALF, Modifier.fillMaxSize(), panDeg = -32f, searching = true, )
+    }
+}
+
+@Preview(widthDp = 411, heightDp = 300)
+@Composable
+private fun HeroBulb() = OccTheme(true) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        CameraArt(CameraShape.BULB, LightState.ON, Modifier.fillMaxSize(), viewport = Rect(0f, -30f, 270f, 270f),
+            alignment = Alignment.TopEnd, cord = 10f, spill = 100f)
+    }
+}
+
+@Preview(widthDp = 200, heightDp = 300)
+@Composable
+private fun DetailPtz() = OccTheme(true) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        CameraArt(CameraShape.PTZ, LightState.ON, Modifier.fillMaxSize(), viewport = Rect(40f, 0f, 200f, 240f),
+            alignment = Alignment.TopCenter, cord = -6f)
     }
 }
