@@ -23,4 +23,5 @@ design/shots/*
 !design/shots/explore/
 !design/shots/g4/
 !design/shots/g4-small/
+!design/shots/compare-*
 design/node_modules/
