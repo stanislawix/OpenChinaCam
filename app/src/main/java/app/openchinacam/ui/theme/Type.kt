@@ -21,6 +21,8 @@ private fun flex(weight: Int, width: Float) = FontFamily(
 )
 
 private val trim = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)
+// Without this Compose's default trims the first line, so 16/24 text measures 19dp instead of the CSS line box.
+private val keep = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
 private fun style(
     size: Int, line: Int, weight: Int, width: Float, tracking: TextUnit, trimmed: Boolean = false,
@@ -30,7 +32,7 @@ private fun style(
     fontSize = size.sp,
     lineHeight = line.sp,
     letterSpacing = tracking,
-    lineHeightStyle = if (trimmed) trim else null,
+    lineHeightStyle = if (trimmed) trim else keep,
 )
 
 private val display = style(52, 52, 800, 125f, (-1.56).sp, trimmed = true)

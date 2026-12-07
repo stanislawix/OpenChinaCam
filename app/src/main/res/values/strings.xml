@@ -1,4 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OpenChinaCam</string>
+
+    <string name="cameras_title">Kamery</string>
+    <plurals name="cameras_configured">
+        <item quantity="one">%1$d skonfigurowana</item>
+        <item quantity="few">%1$d skonfigurowane</item>
+        <item quantity="many">%1$d skonfigurowanych</item>
+        <item quantity="other">%1$d skonfigurowanej</item>
+    </plurals>
+    <string name="cameras_default_server">%1$s · domyślny serwer %2$s</string>
+    <string name="add_camera">Dodaj kamerę</string>
+    <string name="vendor_cloud">chmura producenta</string>
+    <string name="other_server">serwer %1$s</string>
+    <string name="removed_snack">Usunięto „%1$s”. Kamera dalej działa.</string>
+    <string name="undo">Cofnij</string>
+
+    <string name="empty_title">Nie masz jeszcze kamer</string>
+    <string name="empty_body">Zresetuj kamerę i&#160;dodaj ją tutaj. Na razie działają kamery z&#160;aplikacją Z-IOT&#160;CAM, kolejne dojdą.</string>
+
+    <string name="back">Wstecz</string>
+    <string name="more_options">Więcej opcji</string>
+    <string name="remove_from_list">Usuń z listy</string>
+    <string name="detail_sub">%1$s · %2$s\nUID %3$s</string>
+    <string name="path_label">KAMERA WYSYŁA OBRAZ TĘDY</string>
+    <string name="hop_camera">Kamera</string>
+    <string name="hop_ap">%1$s przed konfiguracją</string>
+    <string name="wifi_band">Wi-Fi 2,4 GHz</string>
+    <string name="server_mine">Mój serwer</string>
+    <string name="server_vendor">Chmura producenta</string>
+    <string name="configured_at">Skonfigurowana %1$s</string>
+    <string name="change_network">Zmień sieć lub serwer</string>
+    <string name="needs_reset">Wymaga resetu kamery i&#160;ponownej konfiguracji.</string>
 </resources>
