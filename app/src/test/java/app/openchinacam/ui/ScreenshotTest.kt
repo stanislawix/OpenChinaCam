@@ -1,6 +1,9 @@
 package app.openchinacam.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -45,8 +48,16 @@ private val strych = CameraRecord("880055501234", "Strych", CameraFamily.V380, C
 class ScreenshotTest {
     @get:Rule val rule = createComposeRule()
 
-    private fun shot(name: String, dark: Boolean, content: @Composable () -> Unit) {
-        rule.setContent { OccTheme(dark) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() } } }
+    // Robolectric has no system bars: simulate the mockup's safe areas (measured from the shots) as padding.
+    private fun shot(name: String, dark: Boolean, content: @Composable () -> Unit, top: Int = 0) {
+        val bottom = if (name.endsWith("small")) 48 else 24
+        rule.setContent {
+            OccTheme(dark) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    Box(Modifier.padding(top = top.dp, bottom = bottom.dp)) { content() }
+                }
+            }
+        }
         rule.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
@@ -58,10 +69,10 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = BIG) fun listDarkBig() = shot("list-dark-big", true, list(true, three))
     @Test @Config(qualifiers = BIG) fun listLightBig() = shot("list-light-big", false, list(false, removed))
-    @Test @Config(qualifiers = BIG) fun detailBig() = shot("detail-big", true, detail)
-    @Test @Config(qualifiers = BIG) fun emptyBig() = shot("empty-big", true, list(true, empty))
+    @Test @Config(qualifiers = BIG) fun detailBig() = shot("detail-big", true, detail, 32)
+    @Test @Config(qualifiers = BIG) fun emptyBig() = shot("empty-big", true, list(true, empty), 32)
     @Test @Config(qualifiers = SMALL) fun listDarkSmall() = shot("list-dark-small", true, list(true, three))
     @Test @Config(qualifiers = SMALL) fun listLightSmall() = shot("list-light-small", false, list(false, removed))
-    @Test @Config(qualifiers = SMALL) fun detailSmall() = shot("detail-small", true, detail)
-    @Test @Config(qualifiers = SMALL) fun emptySmall() = shot("empty-small", true, list(true, empty))
+    @Test @Config(qualifiers = SMALL) fun detailSmall() = shot("detail-small", true, detail, 36)
+    @Test @Config(qualifiers = SMALL) fun emptySmall() = shot("empty-small", true, list(true, empty), 36)
 }

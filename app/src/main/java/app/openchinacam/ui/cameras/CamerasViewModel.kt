@@ -12,6 +12,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,34 +37,36 @@ class CamerasViewModel(private val repo: CameraRepository, defaultServer: Flow<S
         combine(repo.cameras, defaultServer, lastRemoved) { c, d, r -> CamerasState(c, d, r, loaded = true) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, CamerasState())
 
+    private var expiry: Job? = null
+
     fun remove(uid: String) {
-        viewModelScope.launch { lastRemoved.value = repo.remove(uid) }
+        viewModelScope.launch {
+            val r = repo.remove(uid)
+            lastRemoved.value = r
+            expiry?.cancel()
+            // Undo is on offer for 5 s; keyed on uid so a newer removal is never cleared by an older timer.
+            expiry = r?.let { viewModelScope.launch { delay(UNDO_MS); if (lastRemoved.value?.uid == it.uid) lastRemoved.value = null } }
+        }
     }
 
     fun undoRemove() {
         val r = lastRemoved.value ?: return
+        expiry?.cancel()
         lastRemoved.value = null
         viewModelScope.launch { repo.restore(r) }
     }
 
     /** The snackbar was shown or dismissed: undo is no longer on offer. */
-    fun clearRemoved() { lastRemoved.value = null }
+    fun clearRemoved() { expiry?.cancel(); lastRemoved.value = null }
 }
 
-data class RowSubtitle(val label: String, val isVendor: Boolean, val otherServer: String?)
+private const val UNDO_MS = 5_000L
 
-// App is Polish-only, so labels live here and stay testable without Android resources.
-fun shapeLabel(s: CameraShape) = when (s) {
-    CameraShape.BULB -> "Żarówka"
-    CameraShape.DOME -> "Kopułka"
-    CameraShape.PTZ -> "Obrotowa zewnętrzna"
-    CameraShape.BULLET -> "Tubka"
-    CameraShape.CUBE -> "Kostka"
-}
+data class RowSubtitle(val shape: CameraShape, val isVendor: Boolean, val otherServer: String?)
 
 fun rowSubtitle(r: CameraRecord, default: ServerAddress?): RowSubtitle {
     val vendor = r.server == VENDOR_SERVER.toString()
-    return RowSubtitle(shapeLabel(r.shape), vendor, r.server.takeIf { !vendor && default != null && it != default.toString() })
+    return RowSubtitle(r.shape, vendor, r.server.takeIf { !vendor && default != null && it != default.toString() })
 }
 
 private val PL = Locale("pl")
@@ -70,9 +74,15 @@ private val listDay = DateTimeFormatter.ofPattern("d MMM", PL)
 private val hhmm = DateTimeFormatter.ofPattern("HH:mm", PL)
 private val detailFmt = DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", PL)
 
-fun formatListDate(epochMs: Long, now: Instant, zone: ZoneId): String {
+/** Resource-free: the UI turns Today into the "dziś HH:mm" string resource. */
+sealed interface ListDate {
+    data class Today(val time: String) : ListDate
+    data class Day(val text: String) : ListDate
+}
+
+fun formatListDate(epochMs: Long, now: Instant, zone: ZoneId): ListDate {
     val t = Instant.ofEpochMilli(epochMs).atZone(zone)
-    return if (t.toLocalDate() == LocalDate.ofInstant(now, zone)) "dziś ${hhmm.format(t)}" else listDay.format(t)
+    return if (t.toLocalDate() == LocalDate.ofInstant(now, zone)) ListDate.Today(hhmm.format(t)) else ListDate.Day(listDay.format(t))
 }
 
 fun formatDetailDate(epochMs: Long, zone: ZoneId): String = detailFmt.format(Instant.ofEpochMilli(epochMs).atZone(zone))

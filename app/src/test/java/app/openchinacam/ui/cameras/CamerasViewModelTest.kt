@@ -14,6 +14,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -63,30 +65,46 @@ class CamerasViewModelTest {
         assertEquals(listOf("b"), vm.state.value.cameras.map { it.uid })
     }
 
+    @Test fun undoExpiresAfterFiveSeconds() = runTest {
+        val vm = vm(rec("a", 1))
+        vm.remove("a")
+        advanceTimeBy(4_900); runCurrent()
+        assertEquals("a", vm.state.value.lastRemoved?.uid)
+        advanceTimeBy(200); runCurrent()
+        assertNull(vm.state.value.lastRemoved)
+    }
+
+    @Test fun olderTimerDoesNotClearNewerRemoval() = runTest {
+        val vm = vm(rec("a", 1), rec("b", 2))
+        vm.remove("a"); advanceTimeBy(3_000); vm.remove("b")
+        advanceTimeBy(3_000); runCurrent()
+        assertEquals("b", vm.state.value.lastRemoved?.uid)
+    }
+
     @Test fun absentDefaultServer() = runTest {
         assertNull(vm(default = null).state.value.defaultServer)
     }
 
     @Test fun subtitleShapeOnly() =
-        assertEquals(RowSubtitle("Żarówka", false, null), rowSubtitle(rec("a", 1), def))
+        assertEquals(RowSubtitle(CameraShape.BULB, false, null), rowSubtitle(rec("a", 1), def))
 
     @Test fun subtitleVendor() =
-        assertEquals(RowSubtitle("Kostka", true, null), rowSubtitle(rec("a", 1, VENDOR_SERVER.toString(), CameraShape.CUBE), def))
+        assertEquals(RowSubtitle(CameraShape.CUBE, true, null), rowSubtitle(rec("a", 1, VENDOR_SERVER.toString(), CameraShape.CUBE), def))
 
     @Test fun subtitleOtherServer() =
-        assertEquals(RowSubtitle("Tubka", false, "10.0.0.1:1"), rowSubtitle(rec("a", 1, "10.0.0.1:1", CameraShape.BULLET), def))
+        assertEquals(RowSubtitle(CameraShape.BULLET, false, "10.0.0.1:1"), rowSubtitle(rec("a", 1, "10.0.0.1:1", CameraShape.BULLET), def))
 
     @Test fun subtitleNoDefaultMeansNoOtherServer() =
-        assertEquals(RowSubtitle("Kopułka", false, null), rowSubtitle(rec("a", 1, "10.0.0.1:1", CameraShape.DOME), null))
+        assertEquals(RowSubtitle(CameraShape.DOME, false, null), rowSubtitle(rec("a", 1, "10.0.0.1:1", CameraShape.DOME), null))
 
     private val zone = ZoneId.of("Europe/Warsaw")
     private val now = Instant.parse("2026-12-07T11:30:00Z") // 12:30 local
     private fun ms(s: String) = Instant.parse(s).toEpochMilli()
 
-    @Test fun listDateToday() = assertEquals("dziś 12:27", formatListDate(ms("2026-12-07T11:27:00Z"), now, zone))
+    @Test fun listDateToday() = assertEquals(ListDate.Today("12:27"), formatListDate(ms("2026-12-07T11:27:00Z"), now, zone))
     @Test fun listDateOlder() {
-        assertEquals("3 gru", formatListDate(ms("2026-12-03T17:05:00Z"), now, zone))
-        assertEquals("28 lis", formatListDate(ms("2026-11-28T10:00:00Z"), now, zone))
+        assertEquals(ListDate.Day("3 gru"), formatListDate(ms("2026-12-03T17:05:00Z"), now, zone))
+        assertEquals(ListDate.Day("28 lis"), formatListDate(ms("2026-11-28T10:00:00Z"), now, zone))
     }
     @Test fun detailDate() = assertEquals("7 grudnia 2026, 12:27", formatDetailDate(ms("2026-12-07T11:27:00Z"), zone))
 }

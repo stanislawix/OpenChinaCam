@@ -84,7 +84,7 @@ fun CameraDetailScreen(
                 Text(cam.name, style = MaterialTheme.typography.displayLarge)
                 Text(
                     stringResource(R.string.detail_sub, shapeLabel(cam.shape), cam.family.displayName, cam.uid),
-                    Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium.merge(Tnum), color = scheme.onSurfaceVariant,
+                    Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium.merge(Tnum), color = scheme.onSurfaceVariant,
                 )
             }
             if (!small) CameraArt(

@@ -32,4 +32,12 @@
     <string name="configured_at">Skonfigurowana %1$s</string>
     <string name="change_network">Zmień sieć lub serwer</string>
     <string name="needs_reset">Wymaga resetu kamery i&#160;ponownej konfiguracji.</string>
+
+    <string name="shape_bulb">Żarówka</string>
+    <string name="shape_dome">Kopułka</string>
+    <string name="shape_ptz">Obrotowa zewnętrzna</string>
+    <string name="shape_bullet">Tubka</string>
+    <string name="shape_cube">Kostka</string>
+    <string name="list_today">dziś %1$s</string>
+    <string name="setup_placeholder">Konfiguracja kamery pojawi się tutaj.</string>
 </resources>

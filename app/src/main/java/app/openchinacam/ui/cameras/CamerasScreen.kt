@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -38,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,23 @@ import app.openchinacam.ui.theme.Dimens
 import java.time.Clock
 
 val Tnum = TextStyle(fontFeatureSettings = "tnum")
+
+@Composable
+fun shapeLabel(s: CameraShape) = stringResource(
+    when (s) {
+        CameraShape.BULB -> R.string.shape_bulb
+        CameraShape.DOME -> R.string.shape_dome
+        CameraShape.PTZ -> R.string.shape_ptz
+        CameraShape.BULLET -> R.string.shape_bullet
+        CameraShape.CUBE -> R.string.shape_cube
+    },
+)
+
+@Composable
+private fun listDate(ms: Long, clock: Clock) = when (val d = formatListDate(ms, clock.instant(), clock.zone)) {
+    is ListDate.Today -> stringResource(R.string.list_today, d.time)
+    is ListDate.Day -> d.text
+}
 
 /** Row glyph and family glyph share one lamp viewport; only the alignment differs. */
 private val GlyphView = Rect(64f, 30f, 176f, 160f)
@@ -142,14 +161,14 @@ private fun CameraRow(cam: CameraRecord, state: CamerasState, clock: Clock, onOp
                 Text(cam.name, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    formatListDate(cam.configuredAtEpochMs, clock.instant(), clock.zone), Modifier.alignByBaseline(),
+                    listDate(cam.configuredAtEpochMs, clock), Modifier.alignByBaseline(),
                     style = MaterialTheme.typography.bodyMedium.merge(Tnum), color = scheme.onSurfaceVariant,
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val sec = MaterialTheme.typography.bodyMedium
                 Text(
-                    sub.label + if (sub.isVendor || sub.otherServer != null) " · " else "",
+                    shapeLabel(sub.shape) + if (sub.isVendor || sub.otherServer != null) " · " else "",
                     style = sec, color = scheme.onSurfaceVariant,
                 )
                 if (sub.isVendor) {
@@ -189,7 +208,7 @@ private fun EmptyScreen(onAdd: () -> Unit) {
         Column(Modifier.weight(1f).fillMaxWidth()) {
             CameraArt(
                 CameraShape.BULB, LightState.OFF,
-                Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp),
+                Modifier.weight(1f).fillMaxWidth().statusBarsPadding().padding(top = 8.dp),
                 viewport = Rect(40f, 0f, 200f, 200f), alignment = Alignment.Center, cord = 0f,
             )
             Row(
@@ -205,7 +224,7 @@ private fun EmptyScreen(onAdd: () -> Unit) {
             }
         }
         Column(Modifier.padding(horizontal = Dimens.margin)) {
-            Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineMedium.copy(lineBreak = LineBreak.Heading))
             Text(
                 stringResource(R.string.empty_body), Modifier.padding(top = 12.dp),
                 style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant,

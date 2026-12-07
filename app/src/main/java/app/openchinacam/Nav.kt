@@ -4,7 +4,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -13,7 +12,7 @@ import androidx.navigation.toRoute
 import app.openchinacam.ui.cameras.CameraDetailScreen
 import app.openchinacam.ui.cameras.CamerasScreen
 import app.openchinacam.ui.cameras.CamerasViewModel
-import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
 import kotlinx.serialization.Serializable
 
 @Serializable object CamerasRoute
@@ -26,10 +25,6 @@ fun OccNav(vm: CamerasViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     NavHost(nav, startDestination = CamerasRoute) {
         composable<CamerasRoute> {
-            // Undo is on offer for a few seconds, then the removal is final.
-            LaunchedEffect(state.lastRemoved) {
-                if (state.lastRemoved != null) { delay(5_000); vm.clearRemoved() }
-            }
             CamerasScreen(state, onAdd = { nav.navigate(SetupRoute) }, onOpen = { nav.navigate(CameraDetailRoute(it)) }, onUndo = vm::undoRemove)
         }
         composable<CameraDetailRoute> { entry ->
@@ -44,6 +39,6 @@ fun OccNav(vm: CamerasViewModel) {
                 onChange = { nav.navigate(SetupRoute) },
             )
         }
-        composable<SetupRoute> { Text("Setup (Task 11)", Modifier) }
+        composable<SetupRoute> { Text(stringResource(R.string.setup_placeholder)) }
     }
 }
