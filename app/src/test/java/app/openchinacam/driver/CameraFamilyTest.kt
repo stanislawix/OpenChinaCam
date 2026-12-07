@@ -19,7 +19,7 @@ class CameraFamilyTest {
     }
 
     @Test fun metadata() {
-        assertEquals("Z-IOT CAM", CameraFamily.ZIOT.displayName)
+        assertEquals("Z-IOT i klony", CameraFamily.ZIOT.displayName)
         assertEquals(true, CameraFamily.ZIOT.supported)
         assertEquals(CameraShape.BULB, CameraFamily.ZIOT.defaultShape)
         assertEquals(CameraShape.CUBE, CameraFamily.V380.defaultShape)

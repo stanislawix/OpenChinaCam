@@ -3,7 +3,7 @@ package app.openchinacam.driver
 enum class CameraShape { BULB, DOME, PTZ, BULLET, CUBE }
 
 enum class CameraFamily(val displayName: String, val supported: Boolean, val defaultShape: CameraShape) {
-    ZIOT("Z-IOT CAM", true, CameraShape.BULB),
+    ZIOT("Z-IOT i klony", true, CameraShape.BULB),
     V380("V380", false, CameraShape.CUBE),
     ICSEE("iCSee", false, CameraShape.PTZ),
     YOOSEE("Yoosee", false, CameraShape.DOME),
