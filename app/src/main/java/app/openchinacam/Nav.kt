@@ -1,6 +1,5 @@
 package app.openchinacam
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,7 +11,14 @@ import androidx.navigation.toRoute
 import app.openchinacam.ui.cameras.CameraDetailScreen
 import app.openchinacam.ui.cameras.CamerasScreen
 import app.openchinacam.ui.cameras.CamerasViewModel
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.openchinacam.driver.ZiotDriver
+import app.openchinacam.driver.driverFor
+import app.openchinacam.ui.setup.SetupScreen
+import app.openchinacam.ui.setup.SetupViewModel
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.serialization.Serializable
 
 @Serializable object CamerasRoute
@@ -39,6 +45,19 @@ fun OccNav(vm: CamerasViewModel) {
                 onChange = { nav.navigate(SetupRoute) },
             )
         }
-        composable<SetupRoute> { Text(stringResource(R.string.setup_placeholder)) }
+        composable<SetupRoute> {
+            val c = (LocalContext.current.applicationContext as OccApp).container
+            val ctx = LocalContext.current.applicationContext
+            val vm: SetupViewModel = viewModel {
+                SetupViewModel(
+                    scan = c.wifiScanner::scan, network = c.cameraConnector, defaultServer = c.defaultServer,
+                    setDefaultServer = c::setDefaultServer, upsert = c.cameras::upsert,
+                    driverFor = ::driverFor, ziot = ZiotDriver(), now = System::currentTimeMillis,
+                    tzMinutes = { ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds / 60 },
+                    defaultName = { ctx.getString(R.string.camera_default_name, it.takeLast(4)) },
+                )
+            }
+            SetupScreen(vm, onExit = { nav.popBackStack() })
+        }
     }
 }

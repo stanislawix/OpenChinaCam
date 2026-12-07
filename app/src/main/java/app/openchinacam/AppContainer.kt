@@ -6,6 +6,9 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.openchinacam.data.CameraRepository
+import android.net.ConnectivityManager
+import app.openchinacam.platform.CameraApConnector
+import app.openchinacam.platform.WifiScanner
 import app.openchinacam.setup.Parsed
 import app.openchinacam.setup.ServerAddress
 import app.openchinacam.setup.parseServer
@@ -16,7 +19,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context) {
+    val wifiScanner by lazy { WifiScanner(context.applicationContext) }
+    val cameraConnector by lazy { CameraApConnector(context.applicationContext.getSystemService(ConnectivityManager::class.java)) }
+
     // IO: the DataStore serializer does blocking file I/O.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val cameras = CameraRepository(File(context.filesDir, "cameras.json"), scope)

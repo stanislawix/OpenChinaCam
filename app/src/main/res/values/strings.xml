@@ -39,5 +39,76 @@
     <string name="shape_bullet">Tubka</string>
     <string name="shape_cube">Kostka</string>
     <string name="list_today">dziś %1$s</string>
-    <string name="setup_placeholder">Konfiguracja kamery pojawi się tutaj.</string>
+
+    <string name="setup_step">Krok %1$d z 4</string>
+    <string name="setup_done_label">Gotowe</string>
+    <string name="close">Zamknij</string>
+    <string name="go_next">Dalej</string>
+
+    <string name="find_title">Znajdź kamerę</string>
+    <string name="find_step1">Włącz kamerę i&#160;zostań przy niej.</string>
+    <string name="find_step2">Przytrzymaj reset 5–10&#160;sekund, aż kamera się odezwie albo zamruga.</string>
+    <string name="find_nearby">Znalezione w pobliżu</string>
+    <string name="find_searching">Szukam kamer w pobliżu…</string>
+    <string name="find_connect">Połącz z kamerą</string>
+    <string name="find_hint">Nie widać kamery? Sprawdź, czy lampka miga.</string>
+    <string name="ap_ziot_sub">Z-IOT CAM · np. żarówka W12</string>
+    <string name="ap_unsupported_sub">%1$s · jeszcze nieobsługiwana</string>
+    <string name="ap_unknown_sub">Nieznana kamera. Sprawdzę, czy to obsługiwana kamera</string>
+    <string name="perm_rationale">Android pokazuje nazwy sieci Wi-Fi tylko aplikacjom z dostępem do lokalizacji. Aplikacja nie zapisuje ani nie wysyła Twojej lokalizacji.</string>
+    <string name="perm_grant">Zezwól na dostęp</string>
+    <string name="wifi_off">Wi-Fi jest wyłączone.</string>
+    <string name="wifi_enable">Włącz Wi-Fi</string>
+    <string name="scan_throttled">Android ogranicza skanowanie — lista może być sprzed chwili.</string>
+
+    <string name="net_title">Do jakiej sieci?</string>
+    <string name="net_sub">Kamera działa tylko w sieciach 2,4&#160;GHz.</string>
+    <string name="net_none">Nie widzę żadnej sieci Wi-Fi z hasłem.</string>
+    <string name="net_ok">2,4 GHz · WPA2 · %1$s</string>
+    <string name="net_5ghz">5 GHz · kamera jej nie widzi</string>
+    <string name="net_wpa3">WPA3 · kamera jej nie obsłuży</string>
+    <string name="signal_great">bardzo dobry sygnał</string>
+    <string name="signal_good">dobry sygnał</string>
+    <string name="signal_weak">słaby sygnał</string>
+    <string name="password_for">Hasło do %1$s</string>
+    <string name="show_password">Pokaż hasło</string>
+    <string name="hide_password">Ukryj hasło</string>
+    <string name="err_pass_short">Hasło ma co najmniej 8 znaków.</string>
+    <string name="err_pass_long">Hasło może mieć najwyżej 63 znaki.</string>
+
+    <string name="server_title">Dokąd wysyłać obraz?</string>
+    <string name="server_sub">Kamera połączy się tylko z adresem, który tu wybierzesz.</string>
+    <string name="server_mine_sub">%1$s · domyślny z ustawień</string>
+    <string name="server_other">Inny adres</string>
+    <string name="server_other_sub">Wpiszesz host i port</string>
+    <string name="server_field">Host i port</string>
+    <string name="server_vendor_warn">Obraz i sterowanie przejdą przez serwery gps555 w&#160;Chinach. Działa z&#160;aplikacją Z-IOT&#160;CAM.</string>
+    <string name="server_info">Zmiana później wymaga resetu kamery i&#160;ponownej konfiguracji.</string>
+    <string name="server_send">Wyślij do kamery</string>
+    <string name="err_server_empty">Wpisz adres serwera.</string>
+    <string name="err_server_no_port">Dodaj port po dwukropku, np. 192.168.0.50:8882.</string>
+    <string name="err_server_bad_port">Port musi być liczbą od 1 do 65535.</string>
+    <string name="err_server_spaces">Adres nie może zawierać spacji.</string>
+    <string name="err_server_long">Adres jest za długi.</string>
+
+    <string name="sending_title">Wysyłam ustawienia</string>
+    <string name="sending_sub">Do %1$s: sieć %2$s, serwer %3$s.</string>
+    <string name="reply_title">Kamera odpowiada</string>
+    <string name="reply_sub">%1$s przyjęła ustawienia.</string>
+    <string name="fail_title">Nie udało się</string>
+    <string name="fail_no_connection">Nie udało się połączyć z siecią kamery. Zaakceptuj prośbę Androida o połączenie i spróbuj ponownie.</string>
+    <string name="fail_no_reply">Kamera nie odpowiedziała. Sprawdź, czy jest w trybie konfiguracji (reset 5–10 s), i spróbuj ponownie.</string>
+    <string name="fail_bad_reply">Kamera odpowiedziała czymś, czego nie rozumiem. Zrestartuj ją (reset 5–10 s) i spróbuj ponownie.</string>
+    <string name="fail_invalid">Nazwa sieci, hasło lub adres serwera nie mieszczą się w ramce kamery. Wróć i popraw dane.</string>
+    <string name="fail_not_camera_title">To nie jest obsługiwana kamera</string>
+    <string name="fail_not_camera">Ta sieć nie odpowiada jak kamera Z-IOT. Wybierz inną kamerę z listy.</string>
+    <string name="retry">Spróbuj ponownie</string>
+    <string name="back_to_settings">Wróć i zmień</string>
+
+    <string name="done_title">Kamera ustawiona</string>
+    <string name="done_sub">%1$s łączy się z siecią %2$s i&#160;serwerem %3$s.</string>
+    <string name="name_label">Nazwa</string>
+    <string name="type_label">Typ kamery</string>
+    <string name="save">Zapisz</string>
+    <string name="camera_default_name">Kamera %1$s</string>
 </resources>

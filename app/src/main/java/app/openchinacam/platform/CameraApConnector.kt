@@ -58,13 +58,22 @@ internal class AndroidNetworkRequester(private val connectivity: ConnectivityMan
         lp.routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
 }
 
-class CameraApConnector internal constructor(private val requester: NetworkRequester) {
-    constructor(connectivity: ConnectivityManager) : this(AndroidNetworkRequester(connectivity))
-
+/** Seam for the setup flow's tests. */
+interface CameraNetwork {
     /** Joins the camera AP, runs [block] on its socket factory, always releases the request. Null if not joined in time. */
     suspend fun <T> withCameraNetwork(
         apSsid: String,
         timeoutMs: Long = 30_000,
+        block: suspend (socketFactory: SocketFactory, cameraHost: String) -> T,
+    ): T?
+}
+
+class CameraApConnector internal constructor(private val requester: NetworkRequester) : CameraNetwork {
+    constructor(connectivity: ConnectivityManager) : this(AndroidNetworkRequester(connectivity))
+
+    override suspend fun <T> withCameraNetwork(
+        apSsid: String,
+        timeoutMs: Long,
         block: suspend (socketFactory: SocketFactory, cameraHost: String) -> T,
     ): T? {
         val available = CompletableDeferred<SocketFactory?>()

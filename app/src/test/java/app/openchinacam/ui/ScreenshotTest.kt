@@ -18,6 +18,18 @@ import app.openchinacam.setup.VENDOR_SERVER
 import app.openchinacam.ui.cameras.CameraDetailScreen
 import app.openchinacam.ui.cameras.CamerasScreen
 import app.openchinacam.ui.cameras.CamerasState
+import app.openchinacam.platform.NearbyNetwork
+import app.openchinacam.platform.ScanState
+import app.openchinacam.setup.InputError
+import app.openchinacam.ui.setup.Phase
+import app.openchinacam.ui.setup.ServerChoice
+import app.openchinacam.ui.setup.SetupActions
+import app.openchinacam.ui.setup.SetupContent
+import app.openchinacam.ui.setup.SetupState
+import app.openchinacam.ui.setup.Signature
+import app.openchinacam.ui.setup.Step
+import app.openchinacam.driver.SetupResult
+import app.openchinacam.ui.art.LightState
 import app.openchinacam.ui.theme.OccTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Clock
@@ -75,4 +87,39 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun listLightSmall() = shot("list-light-small", false, list(false, removed))
     @Test @Config(qualifiers = SMALL) fun detailSmall() = shot("detail-small", true, detail, 36)
     @Test @Config(qualifiers = SMALL) fun emptySmall() = shot("empty-small", true, list(true, empty), 36)
+
+    // --- setup flow ---
+    private val apZiot = NearbyNetwork("ZIOTA_880012345678", 2437, false, false, -50)
+    private val apRobot = NearbyNetwork("robot_A1B2C3", 2412, false, false, -60)
+    private val apUnknown = NearbyNetwork("HX-CAM-77", 2412, false, false, -62)
+    private val home = NearbyNetwork("MyHomeNet", 2412, true, true, -50)
+    private val homes = listOf(
+        home, NearbyNetwork("MyHomeNet-Garaz", 2412, true, true, -75),
+        NearbyNetwork("MyHomeNet-5G", 5180, true, true, -50), NearbyNetwork("Sasiad-2G4", 2412, true, true, -75),
+    )
+    private val base = SetupState(defaultServer = default, serverChoice = ServerChoice.MINE, selectedAp = apZiot, selectedTarget = home, password = "password12")
+    private fun setup(st: SetupState, sig: Signature = Signature(0f, 0f, Phase.SENDING)): @Composable () -> Unit = { SetupContent(st, SetupActions(), sig) }
+    private val find = base.copy(scan = ScanState.Results(listOf(apZiot, apRobot, apUnknown)))
+    private val network = base.copy(step = Step.NETWORK, scan = ScanState.Results(homes + listOf(apZiot)))
+    private val server = base.copy(step = Step.SERVER)
+    private val sending = base.copy(step = Step.SEND, sending = true)
+    private val done = base.copy(step = Step.DONE, result = SetupResult.Accepted("880012345678"), name = "Korytarz")
+
+    @Test @Config(qualifiers = BIG) fun setupFindBig() = shot("setup-find-big", true, setup(find), 32)
+    @Test @Config(qualifiers = BIG) fun setupNetworkBig() = shot("setup-network-big", true, setup(network), 32)
+    @Test @Config(qualifiers = BIG) fun setupServerBig() = shot("setup-server-big", true, setup(server), 32)
+    @Test @Config(qualifiers = BIG) fun setupSendBig() = shot("setup-send-big", true, setup(sending), 32)
+    @Test @Config(qualifiers = BIG) fun setupTurnBig() =
+        shot("setup-turn-big", true, setup(done, Signature(-32f, 0f, Phase.REPLY, LightState.HALF)), 32)
+    @Test @Config(qualifiers = BIG) fun setupDoneBig() = shot("setup-done-big", true, setup(done, Signature(0f, 1f, Phase.READY)), 32)
+    @Test @Config(qualifiers = BIG) fun setupFailBig() = shot(
+        "setup-fail-big", true,
+        setup(sending.copy(sending = false, result = SetupResult.Failure(app.openchinacam.driver.FailureReason.NO_REPLY)), Signature(0f, 0f, Phase.FAILED)), 32,
+    )
+    @Test @Config(qualifiers = BIG) fun setupPermissionBig() =
+        shot("setup-permission-big", true, setup(find.copy(scan = ScanState.Problem(app.openchinacam.platform.ScanProblem.NO_PERMISSION))), 32)
+    @Test @Config(qualifiers = SMALL) fun setupFindSmall() = shot("setup-find-small", true, setup(find), 36)
+    @Test @Config(qualifiers = SMALL) fun setupNetworkSmall() = shot("setup-network-small", true, setup(network), 36)
+    @Test @Config(qualifiers = SMALL) fun setupServerSmall() = shot("setup-server-small", true, setup(server), 36)
+    @Test @Config(qualifiers = SMALL) fun setupDoneSmall() = shot("setup-done-small", true, setup(done, Signature(0f, 1f, Phase.READY)), 36)
 }
