@@ -26,7 +26,7 @@ import app.openchinacam.ui.art.LightState
 import app.openchinacam.ui.theme.Dimens
 
 @Composable
-internal fun ColumnScope.FindStep(state: SetupState, a: SetupActions, small: Boolean) {
+internal fun ColumnScope.FindStep(state: SetupState, a: SetupActions, small: Boolean, permissionBlocked: Boolean) {
     val s = MaterialTheme.colorScheme
     StepScroll {
         Column {
@@ -48,7 +48,8 @@ internal fun ColumnScope.FindStep(state: SetupState, a: SetupActions, small: Boo
         }
         Column(Modifier.padding(horizontal = 8.dp)) {
             when ((state.scan as? ScanState.Problem)?.problem) {
-                ScanProblem.NO_PERMISSION -> Problem(stringResource(R.string.perm_rationale), stringResource(R.string.perm_grant), a.requestPermission)
+                ScanProblem.NO_PERMISSION -> if (permissionBlocked) Problem(stringResource(R.string.perm_rationale), stringResource(R.string.perm_open_settings), a.openAppSettings)
+                else Problem(stringResource(R.string.perm_rationale), stringResource(R.string.perm_grant), a.requestPermission)
                 ScanProblem.WIFI_OFF -> Problem(stringResource(R.string.wifi_off), stringResource(R.string.wifi_enable), a.openWifiSettings)
                 else -> {
                     Text(

@@ -28,7 +28,9 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import app.openchinacam.R
 import app.openchinacam.setup.VENDOR_SERVER
 import app.openchinacam.ui.cameras.Tnum
@@ -44,8 +46,17 @@ internal fun ColumnScope.ServerStep(state: SetupState, a: SetupActions, small: B
                 state.defaultServer?.let { d ->
                     RadioRow(
                         state.serverChoice == ServerChoice.MINE, true, small, { a.chooseServer(ServerChoice.MINE) },
-                        stringResource(R.string.server_mine), stringResource(R.string.server_mine_sub, d.toString()),
-                    )
+                        stringResource(R.string.server_mine), null,
+                    ) {
+                        // Address in ink, the explanation quieter, as in the mockup.
+                        Text(
+                            buildAnnotatedString {
+                                withStyle(SpanStyle(color = s.onSurface)) { append(d.toString()) }
+                                append(stringResource(R.string.server_mine_suffix))
+                            },
+                            style = MaterialTheme.typography.bodyMedium.merge(Tnum), color = s.onSurfaceVariant,
+                        )
+                    }
                 }
                 val other = state.serverChoice == ServerChoice.OTHER
                 RadioRow(

@@ -45,10 +45,14 @@ private class FakeNet(var joins: Boolean = true) : CameraNetwork {
 private class FakeDriver(var probe: Boolean = true, var result: SetupResult = SetupResult.Accepted("880012345678")) : CameraDriver {
     override val family = CameraFamily.ZIOT
     var probed = 0
+    var throwOnConfigure: Exception? = null
+    var hang = false
     var request: SetupRequest? = null
     var host: String? = null
     override suspend fun probe(socketFactory: SocketFactory, cameraHost: String): Boolean { probed++; return probe }
     override suspend fun configure(socketFactory: SocketFactory, cameraHost: String, request: SetupRequest): SetupResult {
+        throwOnConfigure?.let { throw it }
+        if (hang) kotlinx.coroutines.awaitCancellation()
         this.request = request; host = cameraHost; return result
     }
 }
@@ -73,9 +77,11 @@ class SetupViewModelTest {
     private var defaultSet: ServerAddress? = null
     private val defaults = MutableStateFlow<ServerAddress?>(def)
 
+    private var upsertFails = false
+
     private fun vm() = SetupViewModel(
         scan = { scan }, network = net, defaultServer = defaults,
-        setDefaultServer = { defaultSet = it }, upsert = { saved += it },
+        setDefaultServer = { defaultSet = it }, upsert = { if (upsertFails) throw java.io.IOException("disk"); saved += it },
         driverFor = { if (it == CameraFamily.ZIOT) driver else null }, ziot = driver,
         now = { 1234L }, tzMinutes = { 60 }, defaultName = { "Kamera ${it.takeLast(4)}" },
     )
@@ -242,5 +248,45 @@ class SetupViewModelTest {
         results(ziot, home); val vm = vm(); vm.toServer(); vm.next()
         vm.setName("  Korytarz "); vm.save()
         assertEquals("Korytarz", saved.single().name)
+    }
+
+    @Test fun securityExceptionBecomesNoConnection() {
+        driver.throwOnConfigure = SecurityException("no")
+        results(ziot, home); val vm = vm(); vm.toServer(); vm.next()
+        assertEquals(SetupResult.Failure(FailureReason.NO_CONNECTION), vm.state.value.result)
+        assertFalse(vm.state.value.sending)
+        assertEquals(1, net.released)
+    }
+
+    @Test fun backDuringSendCancelsAndReleases() {
+        driver.hang = true
+        results(ziot, home); val vm = vm(); vm.toServer(); vm.next()
+        assertTrue(vm.state.value.sending)
+        assertTrue(vm.back())
+        assertEquals(Step.SERVER, vm.state.value.step)
+        assertFalse(vm.state.value.sending)
+        assertEquals(1, net.released)
+    }
+
+    @Test fun passwordIsRedactedInToString() {
+        results(ziot, home); val vm = vm(); vm.toServer(); vm.next()
+        assertFalse(vm.state.value.toString().contains("password1"))
+        assertFalse(SetupRequest("a", "password1", def, 60).toString().contains("password1"))
+    }
+
+    @Test fun failingUpsertKeepsScreenWithError() {
+        results(ziot, home); val vm = vm(); vm.toServer(); vm.next()
+        upsertFails = true; vm.save()
+        assertTrue(vm.state.value.saveFailed); assertFalse(vm.state.value.saved)
+        upsertFails = false; vm.save()
+        assertTrue(vm.state.value.saved); assertFalse(vm.state.value.saveFailed)
+    }
+
+    @Test fun restartFromGoesToStep() {
+        driver.probe = false
+        results(unknown, home); val vm = vm()
+        vm.selectAp(unknown); vm.next(); vm.selectTarget(home); vm.setPassword("password1"); vm.next(); vm.next()
+        vm.restartFrom(Step.FIND)
+        assertEquals(Step.FIND, vm.state.value.step); assertFalse(vm.state.value.notACamera)
     }
 }

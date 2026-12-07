@@ -2,6 +2,8 @@ package app.openchinacam.driver
 
 import app.openchinacam.protocol.ziot.ZiotSetupFrame
 import app.openchinacam.setup.ServerAddress
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -36,6 +38,16 @@ class ZiotDriverTest {
         val t = System.currentTimeMillis()
         assertEquals(SetupResult.Failure(FailureReason.NO_REPLY), configure())
         assertTrue(System.currentTimeMillis() - t < 2000)
+    }
+
+    @Test fun cancelUnblocksSilentCameraPromptly() = runBlocking {
+        fake { Thread.sleep(4000) }
+        val d = ZiotDriver(port = server.localPort, timeoutMs = 5000, probeTimeoutMs = 5000)
+        val job = kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Default) { d.configure(sf, "127.0.0.1", request) }
+        kotlinx.coroutines.delay(100)
+        val t = System.currentTimeMillis()
+        job.cancelAndJoin()
+        assertTrue("cancel took ${System.currentTimeMillis() - t} ms", System.currentTimeMillis() - t < 300)
     }
 
     @Test fun refusedIsNoConnection() {

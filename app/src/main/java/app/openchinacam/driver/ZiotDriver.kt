@@ -2,7 +2,10 @@ package app.openchinacam.driver
 
 import app.openchinacam.protocol.ziot.ZiotProtocolException
 import app.openchinacam.protocol.ziot.ZiotSetupFrame
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
@@ -22,7 +25,9 @@ class ZiotDriver(
     override suspend fun probe(socketFactory: SocketFactory, cameraHost: String): Boolean =
         withContext(Dispatchers.IO) {
             try {
-                socketFactory.createSocket().use { it.connect(InetSocketAddress(cameraHost, port), probeTimeoutMs) }
+                socketFactory.createSocket().use { s ->
+                    guarded(s) { s.connect(InetSocketAddress(cameraHost, port), probeTimeoutMs) }
+                }
                 true
             } catch (e: IOException) {
                 false
@@ -37,24 +42,33 @@ class ZiotDriver(
                 return@withContext SetupResult.Failure(FailureReason.INVALID_REQUEST)
             }
             val s = try {
-                socketFactory.createSocket().also {
-                    try { it.connect(InetSocketAddress(cameraHost, port), timeoutMs) } catch (e: IOException) { it.close(); throw e }
-                }
+                socketFactory.createSocket()
             } catch (e: IOException) {
                 return@withContext SetupResult.Failure(FailureReason.NO_CONNECTION)
             }
             s.use {
-                try {
-                    val deadline = System.nanoTime() + timeoutMs * 1_000_000L
-                    s.getOutputStream().apply { write(frame); flush() }
-                    SetupResult.Accepted(ZiotSetupFrame.decodeUid(readFrame(s, deadline)))
-                } catch (e: ZiotProtocolException) {
-                    SetupResult.Failure(FailureReason.BAD_REPLY)
-                } catch (e: IOException) { // timeout, EOF, reset: all "no reply"
-                    SetupResult.Failure(FailureReason.NO_REPLY)
+                guarded(s) {
+                    try {
+                        try { s.connect(InetSocketAddress(cameraHost, port), timeoutMs) } catch (e: IOException) {
+                            return@guarded SetupResult.Failure(FailureReason.NO_CONNECTION)
+                        }
+                        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+                        s.getOutputStream().apply { write(frame); flush() }
+                        SetupResult.Accepted(ZiotSetupFrame.decodeUid(readFrame(s, deadline)))
+                    } catch (e: ZiotProtocolException) {
+                        SetupResult.Failure(FailureReason.BAD_REPLY)
+                    } catch (e: IOException) { // timeout, EOF, reset: all "no reply"
+                        SetupResult.Failure(FailureReason.NO_REPLY)
+                    }
                 }
             }
         }
+
+    /** Blocking socket calls ignore coroutine cancellation: closing the socket from a watcher unblocks them at once. */
+    private fun <T> CoroutineScope.guarded(s: java.net.Socket, block: () -> T): T {
+        val watcher = launch { try { awaitCancellation() } finally { runCatching { s.close() } } }
+        try { return block() } finally { watcher.cancel() }
+    }
 
     /** Reads until the header's length says the frame is complete, within one overall deadline; garbage magic returns early so decode rejects it. */
     private fun readFrame(s: java.net.Socket, deadline: Long): ByteArray {

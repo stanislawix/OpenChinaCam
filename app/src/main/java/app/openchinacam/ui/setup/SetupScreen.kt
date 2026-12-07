@@ -36,6 +36,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +73,9 @@ class SetupActions(
     val back: () -> Unit = {},
     val close: () -> Unit = {},
     val retry: () -> Unit = {},
+    val changeCamera: () -> Unit = {},
+    val fixData: () -> Unit = {},
+    val openAppSettings: () -> Unit = {},
     val requestPermission: () -> Unit = {},
     val openWifiSettings: () -> Unit = {},
 )
@@ -79,7 +85,13 @@ class SetupActions(
 fun SetupScreen(vm: SetupViewModel, onExit: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.startScan() }
+    var blocked by remember { mutableStateOf(false) }
+    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        // Denied and Android will not ask again: only the app's system settings can grant it now.
+        val act = context as? android.app.Activity
+        blocked = r.values.any { !it } && act?.shouldShowRequestPermissionRationale(android.Manifest.permission.ACCESS_FINE_LOCATION) == false
+        vm.startScan()
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.rescanIfProblem() }
     LaunchedEffect(state.saved) { if (state.saved) onExit() }
     val close = { if (state.step == Step.DONE) vm.save() else onExit() }
@@ -90,6 +102,10 @@ fun SetupScreen(vm: SetupViewModel, onExit: () -> Unit) {
             selectAp = vm::selectAp, selectTarget = vm::selectTarget, setPassword = vm::setPassword,
             chooseServer = vm::chooseServer, setOtherServer = vm::setOtherServer, setName = vm::setName, setShape = vm::setShape,
             next = vm::next, back = { if (!vm.back()) onExit() }, close = close, retry = vm::send,
+            changeCamera = { vm.restartFrom(Step.FIND) }, fixData = { vm.restartFrom(Step.NETWORK) },
+            openAppSettings = {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)))
+            },
             requestPermission = {
                 val p = mutableListOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
                 if (android.os.Build.VERSION.SDK_INT >= 33) p += android.Manifest.permission.NEARBY_WIFI_DEVICES
@@ -97,12 +113,13 @@ fun SetupScreen(vm: SetupViewModel, onExit: () -> Unit) {
             },
             openWifiSettings = { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) },
         ),
+        permissionBlocked = blocked,
     )
 }
 
 /** Stateless so screenshots can render any step. [signature] drives the lamp on SEND and DONE. */
 @Composable
-fun SetupContent(state: SetupState, a: SetupActions, signature: Signature = rememberSignature(state)) {
+fun SetupContent(state: SetupState, a: SetupActions, signature: Signature = rememberSignature(state), permissionBlocked: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val small = maxHeight < 700.dp
         Column(Modifier.fillMaxSize().imePadding()) {
@@ -115,7 +132,7 @@ fun SetupContent(state: SetupState, a: SetupActions, signature: Signature = reme
             )
             Progress(stepNo)
             when (state.step) {
-                Step.FIND -> FindStep(state, a, small)
+                Step.FIND -> FindStep(state, a, small, permissionBlocked)
                 Step.NETWORK -> NetworkStep(state, a, small)
                 Step.SERVER -> ServerStep(state, a, small)
                 Step.SEND, Step.DONE -> SendDoneStep(state, a, signature)

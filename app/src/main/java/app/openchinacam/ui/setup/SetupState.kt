@@ -40,7 +40,10 @@ data class SetupState(
     val name: String = "",
     val shape: CameraShape = CameraShape.BULB,
     val saved: Boolean = false,
+    val saveFailed: Boolean = false,
 ) {
+    override fun toString() = "SetupState(step=$step, selectedAp=${selectedAp?.ssid}, selectedTarget=${selectedTarget?.ssid}, password=•••, serverChoice=$serverChoice)"
+
     private val networks get() = (scan as? ScanState.Results)?.networks.orEmpty()
 
     /** Camera APs: recognised families (supported or not) and any other open 2.4 GHz AP. */

@@ -17,7 +17,9 @@ import app.openchinacam.setup.Parsed
 import app.openchinacam.setup.ServerAddress
 import app.openchinacam.setup.checkPassword
 import app.openchinacam.setup.parseServer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -118,6 +120,12 @@ class SetupViewModel(
         return true
     }
 
+    /** Leaves SEND for an earlier step (failure actions); cancels any running send. */
+    fun restartFrom(step: Step) {
+        sendJob?.cancel()
+        _state.update { it.copy(step = step, sending = false, result = null, notACamera = false, inputError = null) }
+    }
+
     fun send() {
         val s = _state.value
         val ap = s.selectedAp ?: return
@@ -125,18 +133,26 @@ class SetupViewModel(
         val server = s.server ?: return
         if (s.sending) return
         _state.update { it.copy(step = Step.SEND, sending = true, result = null, notACamera = false) }
+        val prev = sendJob
         sendJob = viewModelScope.launch {
+            prev?.cancelAndJoin() // never two network requests at once
             var notCamera = false
             val family = ap.family ?: CameraFamily.ZIOT
-            val result = network.withCameraNetwork(ap.ssid) { sf, host ->
-                if (ap.family == null && !ziot.probe(sf, host)) {
-                    notCamera = true
-                    SetupResult.Failure(FailureReason.BAD_REPLY)
-                } else {
-                    val driver = driverFor(family) ?: ziot
-                    driver.configure(sf, host, SetupRequest(target.ssid, s.password, server, tzMinutes()))
-                }
-            } ?: SetupResult.Failure(FailureReason.NO_CONNECTION)
+            val result = try {
+                network.withCameraNetwork(ap.ssid) { sf, host ->
+                    if (ap.family == null && !ziot.probe(sf, host)) {
+                        notCamera = true
+                        SetupResult.Failure(FailureReason.BAD_REPLY)
+                    } else {
+                        val driver = driverFor(family) ?: ziot
+                        driver.configure(sf, host, SetupRequest(target.ssid, s.password, server, tzMinutes()))
+                    }
+                } ?: SetupResult.Failure(FailureReason.NO_CONNECTION)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) { // e.g. SecurityException from the socket factory: never crash, never stay "sending"
+                SetupResult.Failure(FailureReason.NO_CONNECTION)
+            }
             if (result is SetupResult.Accepted) {
                 uid = result.uid
                 if (s.serverChoice != ServerChoice.VENDOR && s.defaultServer == null) setDefaultServer(server)
@@ -154,8 +170,14 @@ class SetupViewModel(
         val server = s.server ?: return
         if (s.saved) return
         viewModelScope.launch {
-            upsert(CameraRecord(uid, s.name.trim().ifEmpty { defaultName(uid) }, s.family, s.shape, target.ssid, server.toString(), now(), ap.ssid))
-            _state.update { it.copy(saved = true) }
+            try {
+                upsert(CameraRecord(uid, s.name.trim().ifEmpty { defaultName(uid) }, s.family, s.shape, target.ssid, server.toString(), now(), ap.ssid))
+                _state.update { it.copy(saved = true, saveFailed = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(saveFailed = true) }
+            }
         }
     }
 }

@@ -3,7 +3,9 @@ package app.openchinacam.driver
 import app.openchinacam.setup.ServerAddress
 import javax.net.SocketFactory
 
-data class SetupRequest(val ssid: String, val password: String, val server: ServerAddress, val tzMinutes: Int)
+data class SetupRequest(val ssid: String, val password: String, val server: ServerAddress, val tzMinutes: Int) {
+    override fun toString() = "SetupRequest(ssid=$ssid, password=•••, server=$server, tzMinutes=$tzMinutes)"
+}
 
 sealed interface SetupResult {
     data class Accepted(val uid: String) : SetupResult

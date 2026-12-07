@@ -149,6 +149,10 @@ internal fun ColumnScope.SendDoneStep(state: SetupState, a: SetupActions, sig: S
                     style = MaterialTheme.typography.bodyLarge.merge(Tnum), color = s.onSurfaceVariant,
                 )
                 DoneForm(state, a, uid)
+                if (state.saveFailed) Text(
+                    stringResource(R.string.save_failed), Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium, color = s.error,
+                )
             }
             Phase.REPLY -> Head(R.string.reply_title, stringResource(R.string.reply_sub, uid))
             Phase.FAILED -> {
@@ -168,7 +172,13 @@ internal fun ColumnScope.SendDoneStep(state: SetupState, a: SetupActions, sig: S
     when (sig.phase) {
         Phase.READY -> BottomBar { GoButton(stringResource(R.string.save), a.close) }
         Phase.FAILED -> BottomBar {
-            GoButton(stringResource(R.string.retry), a.retry)
+            val r = state.result as SetupResult.Failure
+            // Resending the same data cannot help for these two: send the user to the step that can.
+            when {
+                state.notACamera -> GoButton(stringResource(R.string.pick_other_camera), a.changeCamera)
+                r.reason == FailureReason.INVALID_REQUEST -> GoButton(stringResource(R.string.fix_data), a.fixData)
+                else -> GoButton(stringResource(R.string.retry), a.retry)
+            }
             TextButton(a.back, Modifier.fillMaxWidth().height(48.dp)) {
                 Text(stringResource(R.string.back_to_settings), style = MaterialTheme.typography.labelLarge, color = s.onSurface)
             }
