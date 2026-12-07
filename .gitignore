@@ -1,0 +1,26 @@
+# build
+/build
+/app/build
+.gradle/
+.kotlin/
+local.properties
+.idea/
+*.iml
+captures/
+.superpowers/
+
+# reverse-engineering artefacts: never commit
+# pcap/ holds raw lab captures; live/ and frames/ are camera footage; apk/ and x/ are the vendor app
+re/pcap/
+re/live/
+re/frames/
+re/apk/
+re/x/
+re/tools/__pycache__/
+
+# design: keep the exploration and the approved round (g4), drop intermediate renders
+design/shots/*
+!design/shots/explore/
+!design/shots/g4/
+!design/shots/g4-small/
+design/node_modules/

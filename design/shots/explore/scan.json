@@ -1,0 +1,96 @@
+[
+  {
+    "name": "explore-a-lamp",
+    "fails": [],
+    "warns": [],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 17
+      },
+      "sizes": [
+        52,
+        21,
+        17,
+        14,
+        13
+      ],
+      "weights": [
+        "400",
+        "500",
+        "700",
+        "800"
+      ],
+      "leftEdges": 2,
+      "accentHues": [
+        24,
+        0
+      ],
+      "cards": 0
+    }
+  },
+  {
+    "name": "explore-b-switchboard",
+    "fails": [
+      "Contrast below WCAG on solid ground: 4.43:1 15px \"Każda wpięta tam, gdzie ją wepniesz.\"; 4.43:1 13px \"MyHomeNet · dziś 12:27\"; 3.70:1 16px \"A\"; 4.43:1 13px \"MyHomeNet-Garaz · 3 gru\"; 3.70:1 16px \"A\""
+    ],
+    "warns": [],
+    "facts": {
+      "fonts": {
+        "Bricolage Grotesque": 13,
+        "IBM Plex Mono": 5
+      },
+      "sizes": [
+        56,
+        24,
+        19,
+        16,
+        15,
+        14,
+        13,
+        12
+      ],
+      "weights": [
+        "400",
+        "700",
+        "800"
+      ],
+      "leftEdges": 2,
+      "accentHues": [
+        168,
+        0
+      ],
+      "cards": 3
+    }
+  },
+  {
+    "name": "explore-c-wiring",
+    "fails": [],
+    "warns": [],
+    "facts": {
+      "fonts": {
+        "IBM Plex Sans Condensed": 6,
+        "IBM Plex Mono": 22
+      },
+      "sizes": [
+        46,
+        22,
+        18,
+        15,
+        13,
+        12.5,
+        12,
+        11
+      ],
+      "weights": [
+        "400",
+        "600",
+        "700"
+      ],
+      "leftEdges": 2,
+      "accentHues": [
+        216
+      ],
+      "cards": 0
+    }
+  }
+]

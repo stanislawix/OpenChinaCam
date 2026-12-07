@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>OpenChinaCam — design board</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=block">
+<style>
+  body { margin: 0; padding: 56px 64px 80px; background: #14110E; color: #F4EEE5; font-family: "Roboto Flex", sans-serif; width: 1880px; }
+  h1 { font-size: 64px; font-weight: 800; font-stretch: 125%; letter-spacing: -2px; margin: 0; }
+  h2 { font-size: 28px; font-weight: 750; font-stretch: 115%; margin: 64px 0 20px; }
+  p, li { font-size: 18px; line-height: 28px; color: #B3A796; max-width: 1200px; }
+  b { color: #F4EEE5; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px 24px; }
+  .grid figure { margin: 0; }
+  .grid img { width: 100%; display: block; border-radius: 22px; }
+  figcaption { font-size: 15px; line-height: 21px; color: #B3A796; margin-top: 10px; }
+  figcaption b { display: block; color: #F4EEE5; font-size: 16px; }
+  .ex img { width: 100%; border-radius: 16px; display: block; }
+  .icons { display: flex; gap: 20px; align-items: center; }
+  .icons img { width: 140px; }
+  table { border-collapse: collapse; font-size: 16px; color: #B3A796; }
+  td, th { text-align: left; padding: 8px 20px 8px 0; border-bottom: 1px solid #2E2720; vertical-align: top; }
+  th { color: #F4EEE5; font-weight: 600; }
+  .amber { color: #F0A03C; }
+</style></head><body>
+<h1>OpenChinaCam</h1>
+<p style="margin-top:14px"><b>Koncepcja:</b> <i>światło, które kamera rzuca, gdy jest Twoja.</i> Ciepły stożek to pole widzenia kamery — ciemny,
+dopóki nie skonfigurujesz jej na swój serwer, zapalony potem. Jeden akcent <span class="amber">tungsten #F0A03C</span> ma jedną rolę: światło
+i&nbsp;przycisk „dalej”. Pięć sylwetek kamer (żarówka, kopułka, obrotowa, tubka, kostka) rysowanych jedną ręką. Roboto Flex w szerokim kroju na
+nagłówki. Tryb ciemny jako główny, jasny („korytarz w dzień”) zaprojektowany osobno. Krytyk: 12/12 linii ≥4 (runda 5).</p>
+
+<h2>Eksploracja — trzy kierunki</h2>
+<div class="ex"><img src="shots/explore/sheet.png"></div>
+<p><b>Wygrała A, lampa na korytarzu nocą</b> (potem uogólniona na wszystkie kamery). <b>B, centrala telefoniczna</b> przegrała: kolor tła nic nie znaczył,
+a gniazda A/B to zagadka na liście. <b>C, schemat instalatora</b> przegrał: koleina „szary papier i&nbsp;mono”; jego schemat trafił na ekran szczegółów.</p>
+
+<h2>Ekrany</h2>
+<div class="grid">
+  <figure><img src="shots/g4/01-kamery.png"><figcaption><b>Kamery</b>Światło pada na najnowszą kamerę. Wiersz = sylwetka modelu + nazwa + model; serwer tylko gdy inny niż domyślny.</figcaption></figure>
+  <figure><img src="shots/g4/02-reset.png"><figcaption><b>Krok 1 — Znajdź kamerę</b>Rodzina rozpoznana po nazwie sieci; nieobsługiwana widoczna, ale wyłączona z&nbsp;powodem.</figcaption></figure>
+  <figure><img src="shots/g4/03-siec.png"><figcaption><b>Krok 2 — Sieć</b>Tylko 2,4 GHz; sieć 5 GHz mówi, czemu nie. Hasło w&nbsp;wybranym wierszu.</figcaption></figure>
+  <figure><img src="shots/g4/04-serwer.png"><figcaption><b>Krok 3 — Serwer</b>Domyślnie własny; chmura producenta opisana wprost. Zmiana później = reset.</figcaption></figure>
+  <figure><img src="shots/g4/07-05c-nazwa.png"><figcaption><b>Gotowe</b>Nazwa i&nbsp;typ kamery (nazwa sieci daje rodzinę, kształt podaje użytkownik).</figcaption></figure>
+  <figure><img src="shots/g4/05-05a-wysylam.png"><figcaption><b>Sygnatura 1/3</b>Wysyłam ustawienia: kamera ciemna, pierścień szukania.</figcaption></figure>
+  <figure><img src="shots/g4/06-05b-obrot.png"><figcaption><b>Sygnatura 2/3</b>Kamera odpowiada: głowica robi obrót jak prawdziwa W12 po starcie, stożek się zapala. Haptyka Confirm.</figcaption></figure>
+  <figure><img src="shots/g4/06-garaz.png"><figcaption><b>Szczegóły — Garaż</b>Ścieżka kamera → Wi-Fi → serwer. Usuwanie w&nbsp;menu ⋮, z&nbsp;Cofnij.</figcaption></figure>
+  <figure><img src="shots/g4/07-kamery-jasny.png"><figcaption><b>Tryb jasny</b>Po usunięciu: „Usunięto „Garaż”. Kamera dalej działa.” + Cofnij.</figcaption></figure>
+  <figure><img src="shots/g4/08-pusto.png"><figcaption><b>Pierwsze uruchomienie</b>Jedna lampa, cztery pozostałe typy; uczciwie: na razie tylko Z-IOT CAM.</figcaption></figure>
+</div>
+<div class="icons" style="margin-top:28px">
+  <img src="shots/g4/11-icon-circle.png"><img src="shots/g4/12-icon-squircle.png"><img src="shots/g4/13-icon-rounded.png"><img src="shots/g4/14-icon-themed.png">
+  <p style="margin-left:16px">Ikona: obiektyw i&nbsp;jego stożek, bez konkretnej obudowy. Wersja themed zachowuje stożek jako przezroczystość.</p>
+</div>
+
+<h2>Decyzje dla Ciebie</h2>
+<table>
+  <tr><th>Decyzja</th><th>W makiecie</th></tr>
+  <tr><td>Skąd aplikacja zna kształt kamery</td><td>Użytkownik wybiera „Typ kamery” na końcu (5 kafelków), wstępnie zaznaczony typowy dla rodziny.</td></tr>
+  <tr><td>Kamery iCSee / V380 na liście</td><td>Ilustracja przyszłości — działa tylko Z-IOT CAM; każda kolejna rodzina to osobny moduł i&nbsp;osobna sesja RE.</td></tr>
+  <tr><td>Usuwanie</td><td>Od razu, z&nbsp;Cofnij w&nbsp;snackbarze (bez dialogu) — jeden wzorzec w&nbsp;całej aplikacji.</td></tr>
+  <tr><td>Kolor dynamiczny (Material You)</td><td>Wyłączony — tungsten to tożsamość aplikacji.</td></tr>
+  <tr><td>Nazwa i&nbsp;język</td><td>„OpenChinaCam”, polski jako główny; angielski do dodania (najdłuższe teksty: opis chmury producenta).</td></tr>
+</table>
+
+<h2>Nie zaprojektowane</h2>
+<p>Ustawienia (domyślny serwer, o&nbsp;aplikacji), błędy (kamera nie odpowiada, telefon nie łączy się z&nbsp;siecią kamery), prośba o&nbsp;uprawnienie
+do lokalizacji przed skanowaniem Wi-Fi, systemowe okno łączenia z&nbsp;siecią kamery, widok na żywo / PTZ / światło / interkom, szerokie ekrany.</p>
+</body></html>

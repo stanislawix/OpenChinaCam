@@ -1,0 +1,264 @@
+[
+  {
+    "name": "01-kamery",
+    "fails": [],
+    "warns": [],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 13
+      },
+      "sizes": [
+        52,
+        20,
+        16,
+        14
+      ],
+      "weights": [
+        "400",
+        "500",
+        "700",
+        "800"
+      ],
+      "leftEdges": 2,
+      "accentHues": [
+        24
+      ],
+      "cards": 0
+    }
+  },
+  {
+    "name": "02-reset",
+    "fails": [],
+    "warns": [
+      "Only 3 text sizes across 11 text elements. Hierarchy is flat."
+    ],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 11
+      },
+      "sizes": [
+        30,
+        16,
+        14
+      ],
+      "weights": [
+        "400",
+        "500",
+        "700",
+        "800"
+      ],
+      "leftEdges": 5,
+      "accentHues": [
+        24
+      ],
+      "cards": 1
+    }
+  },
+  {
+    "name": "03-siec",
+    "fails": [],
+    "warns": [],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 14
+      },
+      "sizes": [
+        30,
+        16,
+        14,
+        12
+      ],
+      "weights": [
+        "400",
+        "500",
+        "700",
+        "800"
+      ],
+      "leftEdges": 5,
+      "accentHues": [
+        24
+      ],
+      "cards": 1
+    }
+  },
+  {
+    "name": "04-serwer",
+    "fails": [],
+    "warns": [
+      "Only 3 text sizes across 11 text elements. Hierarchy is flat."
+    ],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 11
+      },
+      "sizes": [
+        30,
+        16,
+        14
+      ],
+      "weights": [
+        "400",
+        "500",
+        "700",
+        "800"
+      ],
+      "leftEdges": 3,
+      "accentHues": [
+        24
+      ],
+      "cards": 1
+    }
+  },
+  {
+    "name": "05a-wysylam",
+    "fails": [],
+    "warns": [],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 3
+      },
+      "sizes": [
+        30,
+        16,
+        14
+      ],
+      "weights": [
+        "400",
+        "500",
+        "800"
+      ],
+      "leftEdges": 2,
+      "accentHues": [],
+      "cards": 0
+    }
+  },
+  {
+    "name": "05b-obrot",
+    "fails": [],
+    "warns": [],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 3
+      },
+      "sizes": [
+        30,
+        16,
+        14
+      ],
+      "weights": [
+        "400",
+        "500",
+        "800"
+      ],
+      "leftEdges": 2,
+      "accentHues": [
+        24
+      ],
+      "cards": 0
+    }
+  },
+  {
+    "name": "05c-nazwa",
+    "fails": [],
+    "warns": [],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 7
+      },
+      "sizes": [
+        30,
+        16,
+        14,
+        12
+      ],
+      "weights": [
+        "400",
+        "500",
+        "700",
+        "800"
+      ],
+      "leftEdges": 4,
+      "accentHues": [
+        24
+      ],
+      "cards": 0
+    }
+  },
+  {
+    "name": "06-garaz",
+    "fails": [],
+    "warns": [
+      "Only 3 text sizes across 10 text elements. Hierarchy is flat."
+    ],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 10
+      },
+      "sizes": [
+        52,
+        16,
+        14
+      ],
+      "weights": [
+        "400",
+        "600",
+        "700",
+        "800"
+      ],
+      "leftEdges": 2,
+      "accentHues": [],
+      "cards": 0
+    }
+  },
+  {
+    "name": "07-kamery-jasny",
+    "fails": [],
+    "warns": [],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 12
+      },
+      "sizes": [
+        52,
+        20,
+        16,
+        14
+      ],
+      "weights": [
+        "400",
+        "500",
+        "700",
+        "800"
+      ],
+      "leftEdges": 2,
+      "accentHues": [
+        24
+      ],
+      "cards": 0
+    }
+  },
+  {
+    "name": "08-pusto",
+    "fails": [],
+    "warns": [],
+    "facts": {
+      "fonts": {
+        "Roboto Flex": 3
+      },
+      "sizes": [
+        30,
+        16
+      ],
+      "weights": [
+        "400",
+        "700",
+        "800"
+      ],
+      "leftEdges": 1,
+      "accentHues": [
+        24
+      ],
+      "cards": 0
+    }
+  }
+]

@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>OpenChinaCam — mockup</title>
+<link rel="stylesheet" href="assets/device.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=block">
+<style>
+  /* ---------- tokens: light = "daylight hallway", dark = "hallway at night" (primary) ---------- */
+  :root {
+    --ground:#ECE9E4; --c1:#F6F4F1; --c2:#F1EEEA; --c3:#E6E2DC; --c4:#DEDAD3;
+    --ink:#1B1713; --ink2:#5C534A; --ink3:#857B70; --rule:#D3CDC4; --outline:#9A9086;
+    --accent:#F0A03C; --on-accent:#241503; --accent-ink:#985608;
+    --sec:#E3DDD4; --neg:#B43C25; --inv:#2A241E; --on-inv:#F4EEE5; --inv-accent:#F5B566;
+    --glow:.35; --cone-k:.75;
+    --l-mount:#3A322B; --l-neck:#A99D8C; --l-collar:#B9AD9C; --l-body:#FFFFFF; --l-outline:#BDB2A3;
+  }
+  .app-icon { --glow:1; --cone-k:1; --l-mount:#8A7E71; --l-neck:#D9D2C6; --l-collar:#ECE6DC; --l-body:#F7F2EA; --l-outline:none; }
+  .screen[data-theme="dark"] {
+    --ground:#14110E; --c1:#1C1814; --c2:#221D18; --c3:#29231D; --c4:#302921;
+    --ink:#F4EEE5; --ink2:#B3A796; --ink3:#958A7B; --rule:#2E2720; --outline:#5A5046;
+    --accent:#F0A03C; --on-accent:#241503; --accent-ink:#F5B566;
+    --sec:#3A3027; --neg:#EE806A; --inv:#F4EEE5; --on-inv:#1B1713; --inv-accent:#985608;
+    --glow:1; --cone-k:1;
+    --l-mount:#4A4037; --l-neck:#D9D2C6; --l-collar:#ECE6DC; --l-body:#F7F2EA; --l-outline:none;
+    color: var(--ink);
+  }
+  .screen { background: var(--ground); color: var(--ink); font-family: var(--rf); }
+  .sym { font-family: "Material Symbols Rounded"; font-weight: 400; font-style: normal; line-height: 1; letter-spacing: 0;
+         font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; display: inline-block; font-size: 24px; }
+  .sym.fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .body { position: absolute; inset: 0; display: flex; flex-direction: column; }
+
+  /* type scale: 52 / 30 / 20 / 16 / 14 / 12 */
+  .display { font-size: 52px; line-height: 52px; font-weight: 800; font-stretch: 125%; letter-spacing: -1.6px; margin: 0; }
+  .headline { font-size: 30px; line-height: 34px; font-weight: 800; font-stretch: 120%; letter-spacing: -0.45px; margin: 0; text-wrap: balance; }
+  .title { font-size: 20px; line-height: 26px; font-weight: 700; font-stretch: 112%; letter-spacing: -0.1px; margin: 0; }
+  .bodyt { font-size: 16px; line-height: 24px; }
+  .sec { font-size: 14px; line-height: 20px; color: var(--ink2); }
+  .lab { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .5px; color: var(--ink2); }
+  .ink { color: var(--ink); font-weight: 500; }
+
+  /* buttons */
+  .btn { height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; gap: 10px;
+         font-size: 16px; line-height: 20px; font-weight: 700; font-stretch: 112%; }
+  .btn.go { background: var(--accent); color: var(--on-accent); }
+  .btn.go .sym { font-variation-settings: "FILL" 0, "wght" 600, "GRAD" 0, "opsz" 24; font-size: 22px; }
+  .btn.out { border: 1px solid var(--outline); color: var(--ink); }
+  .btn.text { height: 48px; color: var(--ink); justify-content: flex-start; padding: 0; }
+  .bottom { padding: 12px 24px calc(var(--safe-bottom) + 16px); flex: none; }
+  .icon-btn { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 24px; color: var(--ink); }
+
+  /* step top bar */
+  .stepbar { padding: calc(var(--safe-top) + 4px) 12px 0; display: flex; align-items: center; gap: 4px; flex: none; }
+  .stepbar .lab { margin-left: 4px; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: 0; }
+  .progress { display: flex; gap: 6px; margin: 4px 24px 0; flex: none; }
+  .progress i { flex: 1; height: 4px; border-radius: 2px; background: var(--c4); }
+  .progress i.on { background: var(--ink); }
+  .stephead { padding: 28px 24px 0; flex: none; }
+  .stephead .sec { margin-top: 10px; font-size: 16px; line-height: 24px; }
+
+  /* list of cameras */
+  .cams { padding: 0 24px; position: relative; z-index: 1; }
+  .cam { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 22px 0 23px; position: relative; border-top: 1px solid var(--rule); }
+  .cam:first-child { border-top: 0; }
+  .cam.g { grid-template-columns: 44px 1fr auto; gap: 4px 16px; }
+  .cam.g .glyph { grid-row: 1 / span 2; width: 44px; height: 56px; position: relative; align-self: center; }
+  .cam.g .glyph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cam.g .meta { grid-column: 2 / -1; }
+  .cam .when { font-size: 14px; line-height: 20px; color: var(--ink2); align-self: baseline; }
+  .cam .meta { grid-column: 1 / -1; }
+  .cam .meta .sym { font-size: 18px; vertical-align: -4px; margin-right: 4px; }
+
+  /* radio rows */
+  .radio { display: grid; grid-template-columns: 24px 1fr; gap: 0 16px; align-items: start; padding: 14px 16px; border-radius: 20px; }
+  .radio.sel { background: var(--sec); }
+  .radio .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink2); margin: 3px 2px 0; }
+  .radio.sel .dot { border-color: var(--ink); box-shadow: inset 0 0 0 4px var(--sec), inset 0 0 0 10px var(--ink); }
+  .radio.off { opacity: 1; }
+  .radio.off .dot { border-color: var(--ink3); }
+  .radio.off .title, .radio.off .sec { color: var(--ink3); }
+  .radio .title { font-size: 16px; line-height: 24px; font-stretch: 105%; }
+
+  .field { border: 1px solid var(--outline); border-radius: 12px; height: 56px; display: flex; align-items: center; padding: 0 4px 0 16px;
+           position: relative; font-size: 16px; }
+  .field.focus { border: 2px solid var(--ink); padding-left: 15px; }
+  .field .fl { position: absolute; top: -9px; left: 12px; padding: 0 4px; background: var(--ground); font-size: 12px; line-height: 16px; color: var(--ink2); }
+  .field.focus .fl { color: var(--ink); }
+  .field .v { flex: 1; }
+  .field.inrow { background: transparent; }
+  .field.inrow .fl { background: var(--sec); }
+
+  .lampbox { position: relative; overflow: hidden; }
+  .lampbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* snackbar */
+  .snack { position: absolute; left: 16px; right: 16px; bottom: calc(var(--safe-bottom) + 88px); background: var(--inv); color: var(--on-inv);
+           border-radius: 8px; min-height: 48px; display: flex; align-items: center; padding: 0 8px 0 16px; font-size: 14px; line-height: 20px; }
+  .snack .act { margin-left: auto; color: var(--on-inv); text-decoration: underline; text-underline-offset: 3px; font-weight: 700; height: 48px; display: grid; place-items: center; padding: 0 12px; }
+
+  /* path diagram (detail) */
+  .path { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0 24px; }
+  .hop { display: grid; grid-template-columns: 32px 1fr; gap: 0 14px; }
+  .hop .rail { position: relative; display: flex; justify-content: center; }
+  .hop .rail::before { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink3); }
+  .hop:first-child .rail::before { top: 16px; }
+  .hop:last-child .rail::before { bottom: calc(100% - 16px); }
+  .hop .rail b { position: relative; width: 32px; height: 32px; border-radius: 50%; background: var(--c3); display: grid; place-items: center; }
+  .hop .rail b .sym { font-size: 18px; }
+  .hop .txt { padding: 5px 0 20px; }
+  .screen { container-type: size; }
+  .scroll { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .scroll::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: linear-gradient(transparent, var(--ground)); pointer-events: none; }
+  @container (max-height: 700px) {
+    .screen .hero { height: 170px !important; }
+    .screen .lamp-reset { height: 150px !important; }
+    .screen .stephead { padding-top: 20px; grid-template-columns: 1fr !important; }
+    .screen .hdr-lamp { display: none; }
+    .screen .lamp-reset { height: 110px !important; }
+    .screen .small-hide { display: none; }
+    .screen .radio { padding-top: 10px; padding-bottom: 10px; }
+    .screen .hero svg { transform: translate(22px, 74px) scale(.72); transform-origin: right top; }
+  }
+  .types { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+  .types .t { height: 64px; border-radius: 16px; position: relative; display: grid; place-items: center; }
+  .types .t.sel { background: var(--sec); }
+  .types .t .lampbox { position: absolute; inset: 6px 8px; }
+  .types .t .lampbox svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+
+<!-- one hand: the bulb-camera. drawn by lamp() below, so every screen uses the same object -->
+<script>
+// One hand, five cameras. The lens is always the apex of the cone (the field of view, lit once the camera is yours).
+function lamp({ type = "bulb", state = "on", rot = 0, finger = false, ring = false, cone = 1, align = "xMidYMin",
+                vb = "0 0 240 300", mono = false, ink = "#2E3B29", cut = "#D7E3D0", spill = 0, cord = null } = {}) {
+  const on = state === "on", half = state === "half";
+  const k = mono ? 0 : on ? cone : half ? .45 : 0;
+  const dot = on ? "#F0A03C" : half ? "#B57A2E" : "#3A322A";
+  const id = Math.random().toString(36).slice(2, 8);
+  const [vx, vy, vw, vh] = vb.split(" ").map(Number);
+  const P = (v, d) => mono ? ink : `var(${v}, ${d})`;
+  const M = P("--l-mount", "#4A4037"), N = P("--l-neck", "#D9D2C6"), C = P("--l-collar", "#ECE6DC"), B = P("--l-body", "#F7F2EA");
+  const OUT = mono ? "none" : "var(--l-outline, none)";
+  const LENS = mono ? cut : "#1B1714", LENS2 = mono ? cut : "#2C2620";
+  const lx = rot * 0.55;
+  const lens = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${LENS}"/>` +
+    (mono ? "" : `<circle cx="${x}" cy="${y}" r="${r * .58}" fill="${LENS2}"/><circle cx="${x + r * .21}" cy="${y - r * .21}" r="${r * .22}" fill="${dot}"/>`);
+  let body = "", ax = 120, ay = 122, tilt = 0, top = 24, rc = [120, 114, 42], fz = [152, 98];
+  if (type === "bulb") {
+    ax = 120 + lx; ay = 122; tilt = Math.atan2(3 * lx, 168) * 180 / Math.PI;
+    body = `<rect x="100" y="24" width="40" height="10" rx="3" fill="${M}"/><path d="M120 34 V52" stroke="${M}" stroke-width="3"/>
+      <path d="M104 52 h32 v12 h-32z" fill="${N}"/><path d="M98 64 h44 l6 20 h-56z" fill="${C}"/>
+      <circle cx="120" cy="114" r="34" fill="${B}" stroke="${OUT}" stroke-width="1.5"/>${lens(ax, 122, 19)}
+      ${mono ? "" : `<circle cx="${105 + lx * .5}" cy="99" r="2.2" fill="#8A7E71"/>`}`;
+  } else if (type === "dome") {
+    ax = 120 + lx * .6; ay = 100; tilt = Math.atan2(2 * lx, 168) * 180 / Math.PI; top = 64; rc = [120, 92, 46]; fz = [154, 86];
+    body = `<rect x="82" y="64" width="76" height="12" rx="4" fill="${M}"/>
+      <path d="M86 76 A34 38 0 0 0 154 76 Z" fill="${B}" stroke="${OUT}" stroke-width="1.5"/>${lens(ax, 100, 14)}`;
+  } else if (type === "ptz") {
+    ax = 120 + lx; ay = 112; tilt = Math.atan2(3 * lx, 168) * 180 / Math.PI; rc = [120, 96, 50];
+    body = `<rect x="100" y="24" width="40" height="10" rx="3" fill="${M}"/><path d="M120 34 V44" stroke="${M}" stroke-width="3"/>
+      <path d="M96 52 L82 12 M144 52 L158 12" stroke="${M}" stroke-width="3.5" stroke-linecap="round"/>
+      <rect x="86" y="42" width="68" height="30" rx="11" fill="${C}" stroke="${OUT}" stroke-width="1.5"/>
+      <rect x="111" y="72" width="18" height="10" fill="${N}"/>
+      <circle cx="120" cy="108" r="28" fill="${B}" stroke="${OUT}" stroke-width="1.5"/>${lens(ax, 112, 15)}`;
+  } else if (type === "bullet") {
+    ax = 176; ay = 118; tilt = 78; top = null; rc = [128, 104, 58];
+    body = `<rect x="44" y="70" width="12" height="52" rx="5" fill="${M}"/>
+      <path d="M56 96 L84 102" stroke="${M}" stroke-width="8" stroke-linecap="round"/>
+      <g transform="rotate(12 84 100)">
+        <rect x="80" y="76" width="104" height="10" rx="5" fill="${C}"/>
+        <rect x="84" y="84" width="96" height="40" rx="18" fill="${B}" stroke="${OUT}" stroke-width="1.5"/>
+        <ellipse cx="180" cy="104" rx="11" ry="19" fill="${LENS}"/>
+        ${mono ? "" : `<ellipse cx="181" cy="104" rx="5" ry="10" fill="${LENS2}"/><circle cx="182" cy="99" r="3.4" fill="${dot}"/>`}
+      </g>`;
+  } else if (type === "lens") {
+    ax = 120; ay = 96; tilt = 0; top = null; rc = [120, 92, 40];
+    body = `${mono ? `<path d="M120 -60 V58" stroke="${M}" stroke-width="5"/>` : `<rect x="104" y="40" width="32" height="9" rx="3" fill="${M}"/><path d="M120 49 V58" stroke="${M}" stroke-width="3"/>`}
+      <circle cx="120" cy="90" r="32" fill="${B}" stroke="${OUT}" stroke-width="1.5"/>${lens(120, 96, 20)}`;
+  } else if (type === "cube") {
+    ax = 120; ay = 96; tilt = null; top = null; rc = [120, 96, 48];
+    body = `<ellipse cx="120" cy="152" rx="28" ry="5" fill="${M}"/><rect x="113" y="126" width="14" height="24" rx="4" fill="${N}"/>
+      <rect x="84" y="60" width="72" height="70" rx="18" fill="${B}" stroke="${OUT}" stroke-width="1.5"/>${lens(120, 96, 18)}
+      ${mono ? "" : `<circle cx="142" cy="72" r="2.2" fill="#8A7E71"/>`}`;
+  }
+  // cone along the lens axis, fading out before its base: no hard edge
+  let coneSvg = "";
+  if (mono && type === "lens") coneSvg = `<path d="M114 116 L52 236 L188 236 L126 116 Z" fill="${ink}" opacity=".38"/>`;
+  if (k && tilt !== null) {
+    const t = tilt * Math.PI / 180, L = Math.min((vy + vh + spill - ay) / Math.cos(t), 420);
+    const bx = ax + Math.sin(t) * L, by = ay + Math.cos(t) * L, sp = Math.tan(28 * Math.PI / 180) * L;
+    const px = Math.cos(t), py = -Math.sin(t);
+    coneSvg = `<linearGradient id="c${id}" x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#F0A03C" style="stop-opacity:calc(${.5 * k} * var(--cone-k, 1))"/>
+        <stop offset=".55" stop-color="#F0A03C" style="stop-opacity:calc(${.16 * k} * var(--cone-k, 1))"/>
+        <stop offset=".9" stop-color="#F0A03C" stop-opacity="0"/></linearGradient>
+      <path d="M${ax - px * 6} ${ay - py * 6} L${bx - px * sp} ${by - py * sp} L${bx + px * sp} ${by + py * sp} L${ax + px * 6} ${ay + py * 6} Z" fill="url(#c${id})"/>`;
+  }
+  const cy0 = cord === null ? vy - 400 : cord;
+  const cordSvg = top === null ? "" : `<linearGradient id="k${id}" x1="0" y1="${cy0}" x2="0" y2="${cy0 + 16}" gradientUnits="userSpaceOnUse">
+      <stop offset="0" style="stop-color:${M};stop-opacity:${cord === null ? 1 : 0}"/><stop offset="1" style="stop-color:${M}"/></linearGradient>
+    <path d="M120 ${cy0} V${top}" stroke="url(#k${id})" stroke-width="2"/>`;
+  return `
+  <svg viewBox="${vb}" preserveAspectRatio="${align} meet" overflow="visible" aria-hidden="true">
+    <defs><radialGradient id="g${id}" cx="${ax}" cy="${ay}" r="190" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#F0A03C" style="stop-opacity:calc(${.55 * k} * var(--glow))"/>
+        <stop offset=".42" stop-color="#C97A2A" style="stop-opacity:calc(${.2 * k} * var(--glow))"/>
+        <stop offset="1" stop-color="#C97A2A" stop-opacity="0"/></radialGradient></defs>
+    ${k ? `<rect x="-3000" y="-3000" width="6000" height="6000" fill="url(#g${id})"/>` : ""}
+    ${coneSvg}${cordSvg}${body}
+    ${ring ? `<circle cx="${rc[0]}" cy="${rc[1]}" r="${rc[2]}" fill="none" style="stroke:var(--ink2)" stroke-width="2.5" stroke-dasharray="3 7" stroke-linecap="round"/>` : ""}
+    ${finger ? `<circle cx="${fz[0]}" cy="${fz[1]}" r="4" fill="#4A4037"/>
+      <g transform="translate(${fz[0] - 152} ${fz[1] - 98}) rotate(-14 200 92)">
+        <rect x="156" y="80" width="78" height="28" rx="14" fill="#C99572"/><rect x="160" y="84" width="22" height="20" rx="8" fill="#E2B796"/></g>` : ""}
+  </svg>`;
+}
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-lamp]").forEach((el) => {
+    el.insertAdjacentHTML("afterbegin", lamp(JSON.parse(el.dataset.lamp || "{}")));
+  });
+});
+</script>
+
+<!-- 1. core: cameras, dark -->
+<section class="screen" data-name="01-kamery" data-theme="dark" data-time="21:14" data-chrome="light">
+  <div class="body">
+    <div class="lampbox hero" style="height:300px;flex:none;overflow:visible;z-index:0" data-lamp='{"state":"on","align":"xMaxYMin","vb":"0 -30 270 300","spill":100,"cord":10}' data-bleed>
+      <div style="position:absolute;top:calc(var(--safe-top) + 6px);right:12px" class="icon-btn" data-component="new:SettingsButton"><span class="sym">tune</span></div>
+      <div style="position:absolute;left:24px;bottom:20px;right:24px">
+        <h1 class="display">Kamery</h1>
+        <p class="sec tnum" style="margin:10px 0 0">3 skonfigurowane · domyślny serwer 192.168.0.50:8882</p>
+      </div>
+    </div>
+    <div class="cams" data-scrolls style="flex:1;min-height:0;overflow:hidden;padding-top:12px" data-component="new:CameraList">
+      <div class="cam g"><div class="glyph" data-lamp='{"type":"bulb","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"64 30 112 130","cord":30,"align":"xMidYMid"}'></div><h2 class="title">Korytarz</h2><span class="when tnum">dziś 12:27</span>
+        <div class="meta sec">Żarówka W12</div></div>
+      <div class="cam g"><div class="glyph" data-lamp='{"type":"ptz","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"64 30 112 130","cord":30,"align":"xMidYMid"}'></div><h2 class="title">Garaż</h2><span class="when tnum">3 gru</span>
+        <div class="meta sec">Obrotowa zewnętrzna</div></div>
+      <div class="cam g"><div class="glyph" data-lamp='{"type":"cube","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"64 30 112 130","cord":30,"align":"xMidYMid"}'></div><h2 class="title">Strych</h2><span class="when tnum">28 lis</span>
+        <div class="meta sec">Kostka · <span class="sym">cloud</span><span class="ink">chmura producenta</span></div></div>
+    </div>
+    <div class="bottom"><div class="btn go" data-component="new:GoButton">Dodaj kamerę</div></div>
+  </div>
+</section>
+
+<!-- 2. step 1: reset, found -->
+<section class="screen" data-name="02-reset" data-theme="dark" data-time="21:15" data-chrome="light">
+  <div class="body">
+    <div class="stepbar"><div class="icon-btn"><span class="sym">close</span></div><span class="lab">Krok 1 z 4</span></div>
+    <div class="progress"><i class="on"></i><i></i><i></i><i></i></div>
+    <div class="scroll" data-scrolls>
+    <div class="lampbox lamp-reset" style="height:220px;flex:none;margin-top:8px" data-lamp='{"type":"dome","state":"off","ring":true,"finger":true,"vb":"20 40 240 140","align":"xMidYMid","cord":40}'></div>
+    <div class="stephead" style="padding-top:12px"><h1 class="headline">Znajdź kamerę</h1></div>
+    <ol class="bodyt" style="margin:16px 24px 0;padding:0 0 0 22px;flex:none">
+      <li style="padding-left:6px">Włącz kamerę i&nbsp;zostań przy niej.</li>
+      <li style="padding-left:6px;margin-top:8px">Przytrzymaj reset 5–10&nbsp;sekund, aż kamera się odezwie albo zamruga.</li>
+    </ol>
+    <div style="flex:1"></div>
+    
+    <div style="padding:0 24px;flex:none"><p class="lab" style="margin:16px 0 8px 4px;letter-spacing:0;font-size:14px;line-height:20px;font-weight:500">Znalezione w pobliżu</p>
+      <div data-component="new:FoundCameraList" style="margin:0 -16px 0">
+        <div class="radio sel"><div class="dot"></div><div><div class="title tnum">ZIOTA_880012345678</div><div class="sec">Z-IOT CAM · np. żarówka W12</div></div></div>
+        <div class="radio off"><div class="dot"></div><div><div class="title tnum">robot_A1B2C3</div><div class="sec">iCSee · jeszcze nieobsługiwana</div></div></div>
+      </div>
+      </div></div>
+    <div class="bottom"><div class="btn go">Połącz z kamerą</div>
+      <p class="sec" style="text-align:center;margin:10px 0 0">Nie widać kamery? Sprawdź, czy lampka miga.</p></div>
+  </div>
+</section>
+
+<!-- 3. step 2: network -->
+<section class="screen" data-name="03-siec" data-theme="dark" data-time="21:16" data-chrome="light">
+  <div class="body">
+    <div class="stepbar"><div class="icon-btn"><span class="sym">arrow_back</span></div><span class="lab">Krok 2 z 4</span></div>
+    <div class="progress"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+    <div class="scroll" data-scrolls>
+    <div class="stephead" style="display:grid;grid-template-columns:1fr 84px;gap:0 8px;align-items:start;padding-top:20px"><div style="padding-top:8px"><h1 class="headline">Do jakiej sieci?</h1>
+      <p class="sec">Kamera działa tylko w sieciach 2,4&nbsp;GHz.</p></div><div class="lampbox hdr-lamp" style="height:104px" data-lamp='{"state":"off","rot":-14,"vb":"60 -10 120 160","align":"xMidYMin"}'></div></div>
+    <div style="padding:20px 8px 0;flex:none" data-component="new:NetworkRadioList">
+      <div class="radio sel"><div class="dot"></div><div><div class="title">MyHomeNet</div><div class="sec tnum">2,4 GHz · WPA2 · bardzo dobry sygnał</div>
+        <div class="field focus inrow" style="margin-top:14px"><span class="fl">Hasło do MyHomeNet</span><span class="v" style="letter-spacing:3px">••••••••••</span><div class="icon-btn"><span class="sym">visibility</span></div></div></div></div>
+      <div class="radio"><div class="dot"></div><div><div class="title">MyHomeNet-Garaz</div><div class="sec tnum">2,4 GHz · WPA2 · słaby sygnał</div></div></div>
+      <div class="radio off"><div class="dot"></div><div><div class="title">MyHomeNet-5G</div><div class="sec tnum">5 GHz · kamera jej nie widzi</div></div></div>
+      <div class="radio"><div class="dot"></div><div><div class="title">Sasiad-2G4</div><div class="sec tnum">2,4 GHz · WPA2 · słaby sygnał</div></div></div>
+    </div>
+    <div style="flex:1"></div>
+    </div>
+    <div class="bottom"><div class="btn go">Dalej</div></div>
+  </div>
+</section>
+
+<!-- 4. step 3: server -->
+<section class="screen" data-name="04-serwer" data-theme="dark" data-time="21:16" data-chrome="light">
+  <div class="body">
+    <div class="stepbar"><div class="icon-btn"><span class="sym">arrow_back</span></div><span class="lab">Krok 3 z 4</span></div>
+    <div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+    <div class="scroll" data-scrolls>
+    <div class="stephead" style="display:grid;grid-template-columns:1fr 84px;gap:0 8px;align-items:start;padding-top:20px"><div style="padding-top:8px"><h1 class="headline">Dokąd wysyłać obraz?</h1>
+      <p class="sec small-hide">Kamera połączy się tylko z adresem, który tu wybierzesz.</p></div><div class="lampbox hdr-lamp" style="height:104px" data-lamp='{"state":"off","rot":14,"vb":"60 -10 120 160","align":"xMidYMin"}'></div></div>
+    <div style="padding:20px 8px 0;flex:none" data-component="new:ServerRadioList">
+      <div class="radio sel"><div class="dot"></div><div><div class="title">Mój serwer</div><div class="sec tnum"><span class="ink">192.168.0.50:8882</span> · domyślny z ustawień</div></div></div>
+      <div class="radio"><div class="dot"></div><div><div class="title">Inny adres</div><div class="sec small-hide">Wpiszesz host i port</div></div></div>
+      <div class="radio"><div class="dot"></div><div><div class="title">Chmura producenta</div><div class="sec tnum">sig.gps555.net:8882</div>
+        <div class="sec" style="margin-top:6px"><span class="sym" style="font-size:18px;vertical-align:-4px;margin-right:4px">public</span>Obraz i sterowanie przejdą przez serwery gps555 w&nbsp;Chinach. Działa z&nbsp;aplikacją Z-IOT&nbsp;CAM.</div></div></div>
+    </div>
+    <div style="flex:1"></div>
+    
+    </div>
+    <div class="bottom"><p class="sec" style="margin:0 0 14px;display:flex;gap:10px"><span class="sym" style="font-size:20px">info</span>Zmiana później wymaga resetu kamery i&nbsp;ponownej konfiguracji.</p><div class="btn go"><span class="sym">send</span>Wyślij do kamery</div></div>
+  </div>
+</section>
+
+<!-- 5. signature: the lamp comes on (three frozen frames) -->
+<section class="screen" data-name="05a-wysylam" data-theme="dark" data-time="21:17" data-chrome="light">
+  <div class="body">
+    <div class="stepbar"><div class="icon-btn"><span class="sym">close</span></div><span class="lab">Krok 4 z 4</span></div>
+    <div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <div class="lampbox" style="flex:1;min-height:0;overflow:visible" data-lamp='{"state":"off","ceiling":false,"ring":true,"vb":"0 0 240 260","cord":12,"align":"xMidYMid"}'></div>
+    <div style="padding:0 24px 8px;flex:none">
+      <h1 class="headline">Wysyłam ustawienia</h1>
+      <p class="sec tnum" style="margin-top:10px;font-size:16px;line-height:24px">Do ZIOTA_880012345678: sieć MyHomeNet, serwer 192.168.0.50:8882.</p>
+    </div>
+    <div class="bottom" style="height:104px"></div>
+  </div>
+</section>
+<section class="screen" data-name="05b-obrot" data-theme="dark" data-time="21:17" data-chrome="light">
+  <div class="body">
+    <div class="stepbar"><div class="icon-btn"><span class="sym">close</span></div><span class="lab">Krok 4 z 4</span></div>
+    <div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <div class="lampbox" style="flex:1;min-height:0" data-lamp='{"state":"half","ceiling":false,"rot":-32,"vb":"0 0 240 260","cord":12,"align":"xMidYMid"}'></div>
+    <div style="padding:0 24px 8px;flex:none">
+      <h1 class="headline">Kamera odpowiada</h1>
+      <p class="sec tnum" style="margin-top:10px;font-size:16px;line-height:24px">880012345678 przyjęła ustawienia.</p>
+    </div>
+    <div class="bottom" style="height:104px"></div>
+  </div>
+</section>
+<section class="screen" data-name="05c-nazwa" data-theme="dark" data-time="21:17" data-chrome="light">
+  <div class="body">
+    <div class="stepbar"><div class="icon-btn"><span class="sym">close</span></div><span class="lab">Gotowe</span></div>
+    <div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <div class="lampbox" style="flex:1;min-height:0;overflow:visible" data-lamp='{"state":"on","ceiling":false,"vb":"0 0 240 260","cord":12,"align":"xMidYMid"}'></div>
+    <div style="padding:0 24px;flex:none">
+      <h1 class="headline">Kamera ustawiona</h1>
+      <p class="sec tnum" style="margin:10px 0 24px;font-size:16px;line-height:24px">880012345678 łączy się z siecią MyHomeNet i&nbsp;serwerem 192.168.0.50:8882.</p>
+      <div class="field focus"><span class="fl">Nazwa</span><span class="v">Korytarz</span></div>
+      <p class="sec" style="margin:20px 0 0">Typ kamery</p>
+      <div class="types" data-component="new:CameraTypePicker"><div class="t sel" data-hit-expanded><div class="lampbox" data-lamp='{"type":"bulb","mono":true,"ink":"var(--ink)","cut":"var(--sec)","vb":"60 24 120 136","cord":24,"align":"xMidYMid"}'></div></div><div class="t" data-hit-expanded><div class="lampbox" data-lamp='{"type":"dome","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"60 24 120 136","cord":24,"align":"xMidYMid"}'></div></div><div class="t" data-hit-expanded><div class="lampbox" data-lamp='{"type":"ptz","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"60 24 120 136","cord":24,"align":"xMidYMid"}'></div></div><div class="t" data-hit-expanded><div class="lampbox" data-lamp='{"type":"bullet","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"60 24 120 136","cord":24,"align":"xMidYMid"}'></div></div><div class="t" data-hit-expanded><div class="lampbox" data-lamp='{"type":"cube","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"60 24 120 136","cord":24,"align":"xMidYMid"}'></div></div></div>
+    </div>
+    <div class="bottom"><div class="btn go">Zapisz</div></div>
+  </div>
+</section>
+
+<!-- 6. detail -->
+<section class="screen" data-name="06-garaz" data-theme="dark" data-time="21:18" data-chrome="light">
+  <div class="body">
+    <div class="stepbar" style="justify-content:space-between"><div class="icon-btn"><span class="sym">arrow_back</span></div><div class="icon-btn" data-component="new:CameraOverflow"><span class="sym">more_vert</span></div></div>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:8px 0 0 24px;flex:none">
+      <div style="padding-bottom:8px"><h1 class="display" style="font-size:52px">Garaż</h1>
+        <p class="sec tnum" style="margin:10px 0 0">Obrotowa zewnętrzna · iCSee<br>UID 880087654321</p></div>
+      <div class="lampbox hdr-lamp" style="width:132px;height:170px;flex:none;overflow:visible" data-lamp='{"type":"ptz","state":"on","rot":10,"vb":"40 0 160 240","align":"xMidYMin","cord":-6}'></div>
+    </div>
+    <div class="scroll" data-scrolls>
+    <p class="lab small-hide" style="margin:36px 24px 14px">KAMERA WYSYŁA OBRAZ TĘDY</p>
+    <div class="path" data-component="new:CameraPath">
+      <div class="hop"><div class="rail"><b><span class="sym">videocam</span></b></div><div class="txt"><div class="bodyt" style="font-weight:600">Kamera</div><div class="sec tnum">robot_D4E5F6 przed konfiguracją</div></div></div>
+      <div class="hop"><div class="rail"><b><span class="sym">wifi</span></b></div><div class="txt"><div class="bodyt" style="font-weight:600">MyHomeNet-Garaz</div><div class="sec">Wi-Fi 2,4 GHz</div></div></div>
+      <div class="hop"><div class="rail"><b><span class="sym">dns</span></b></div><div class="txt"><div class="bodyt tnum" style="font-weight:600">192.168.0.50:8882</div><div class="sec">Mój serwer</div></div></div>
+    </div>
+    <p class="sec tnum small-hide" style="margin:8px 24px 0">Skonfigurowana 3 gru 2026, 18:05</p>
+    <div style="flex:1"></div>
+    </div>
+    <div style="padding:12px 24px calc(var(--safe-bottom) + 16px);flex:none">
+      <div class="btn out"><span class="sym">restart_alt</span>Zmień sieć lub serwer</div>
+      <p class="sec" style="margin:8px 0 0;text-align:center">Wymaga resetu kamery i&nbsp;ponownej konfiguracji.</p>
+    </div>
+    
+  </div>
+</section>
+
+<!-- 7. core in light, after removing Garaż -->
+<section class="screen" data-name="07-kamery-jasny" data-time="12:40">
+  <div class="body">
+    <div class="lampbox hero" style="height:300px;flex:none;overflow:visible;z-index:0" data-lamp='{"state":"on","align":"xMaxYMin","vb":"0 -30 270 300","spill":100,"cord":10}' data-bleed>
+      <div style="position:absolute;top:calc(var(--safe-top) + 6px);right:12px" class="icon-btn"><span class="sym">tune</span></div>
+      <div style="position:absolute;left:24px;bottom:20px;right:24px">
+        <h1 class="display">Kamery</h1>
+        <p class="sec tnum" style="margin:10px 0 0">2 skonfigurowane · domyślny serwer 192.168.0.50:8882</p>
+      </div>
+    </div>
+    <div class="cams" data-scrolls style="flex:1;min-height:0;overflow:hidden;padding-top:12px">
+      <div class="cam g"><div class="glyph" data-lamp='{"type":"bulb","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"64 30 112 130","cord":30,"align":"xMidYMid"}'></div><h2 class="title">Korytarz</h2><span class="when tnum">dziś 12:27</span>
+        <div class="meta sec">Żarówka W12</div></div>
+      <div class="cam g"><div class="glyph" data-lamp='{"type":"cube","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"64 30 112 130","cord":30,"align":"xMidYMid"}'></div><h2 class="title">Strych</h2><span class="when tnum">28 lis</span>
+        <div class="meta sec">Kostka · <span class="sym">cloud</span><span class="ink">chmura producenta</span></div></div>
+    </div>
+    <div class="snack" data-float data-component="Snackbar">Usunięto „Garaż”. Kamera dalej działa.<span class="act">Cofnij</span></div>
+    <div class="bottom"><div class="btn go">Dodaj kamerę</div></div>
+  </div>
+</section>
+
+<!-- 8. first run -->
+<section class="screen" data-name="08-pusto" data-theme="dark" data-time="20:02" data-chrome="light">
+  <div class="body">
+    <div class="lineup" style="flex:1;min-height:0;position:relative;display:flex;flex-direction:column" data-bleed>
+      <div style="position:absolute;top:calc(var(--safe-top) + 6px);right:12px;z-index:2" class="icon-btn"><span class="sym">tune</span></div>
+      <div class="lampbox" style="flex:1;min-height:0;margin-top:calc(var(--safe-top) + 8px)" data-lamp='{"type":"bulb","state":"off","vb":"40 0 160 200","align":"xMidYMid","cord":0}'></div>
+      <div style="display:flex;gap:24px;padding:0 24px 28px;align-items:flex-end;justify-content:center;flex:none" data-component="new:FamilyRow"><div class="lampbox" style="width:52px;height:60px" data-lamp='{"type":"dome","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"64 30 112 130","cord":30,"align":"xMidYMax"}'></div><div class="lampbox" style="width:52px;height:60px" data-lamp='{"type":"ptz","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"64 30 112 130","cord":30,"align":"xMidYMax"}'></div><div class="lampbox" style="width:52px;height:60px" data-lamp='{"type":"bullet","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"64 30 112 130","cord":30,"align":"xMidYMax"}'></div><div class="lampbox" style="width:52px;height:60px" data-lamp='{"type":"cube","mono":true,"ink":"var(--ink2)","cut":"var(--ground)","vb":"64 30 112 130","cord":30,"align":"xMidYMax"}'></div></div>
+    </div>
+    <div style="padding:0 24px;flex:none">
+      <h1 class="headline">Nie masz jeszcze kamer</h1>
+      <p class="sec" style="margin:12px 0 0;font-size:16px;line-height:24px">Zresetuj kamerę i&nbsp;dodaj ją tutaj. Na razie działają kamery z&nbsp;aplikacją Z-IOT&nbsp;CAM, kolejne dojdą.</p>
+    </div>
+    <div class="bottom" style="padding-top:32px"><div class="btn go">Dodaj kamerę</div></div>
+  </div>
+</section>
+
+<!-- launcher icon -->
+<section class="app-icon" data-name="icon-circle" data-mask="circle" style="background:#14110E"><div class="lampbox" style="position:absolute;inset:0" data-lamp='{"type":"lens","state":"on","vb":"30 16 180 180","align":"xMidYMid"}'></div></section>
+<section class="app-icon" data-name="icon-squircle" data-mask="squircle" style="background:#14110E"><div class="lampbox" style="position:absolute;inset:0" data-lamp='{"type":"lens","state":"on","vb":"30 16 180 180","align":"xMidYMid"}'></div></section>
+<section class="app-icon" data-name="icon-rounded" data-mask="rounded" style="background:#14110E"><div class="lampbox" style="position:absolute;inset:0" data-lamp='{"type":"lens","state":"on","vb":"30 16 180 180","align":"xMidYMid"}'></div></section>
+<section class="app-icon" data-name="icon-themed" data-mask="circle" style="background:#D7E3D0"><div class="lampbox" style="position:absolute;inset:0" data-lamp='{"type":"lens","state":"off","mono":true,"vb":"30 16 180 180","align":"xMidYMid"}'></div></section>
+
+<script src="assets/device.js"></script>
+</body>
+</html>

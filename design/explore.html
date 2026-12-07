@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>OpenChinaCam — exploration</title>
+<link rel="stylesheet" href="assets/device.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;600;700&display=block">
+<style>
+  .sym { font-family: "Material Symbols Rounded"; font-weight: 400; font-style: normal; line-height: 1; letter-spacing: 0;
+         font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; display: inline-block; }
+  .body { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ============ A — the hallway lamp at night (place) ============ */
+  .A { --ground:#14110E; --raised:#1F1A15; --ink:#F4EEE5; --ink2:#B3A796; --ink3:#857A6C; --rule:#2E2720;
+       --accent:#F0A03C; --onaccent:#241503; background: var(--ground); color: var(--ink); font-family: var(--rf); }
+  .A .sky { position: relative; height: 330px; flex: none; overflow: hidden; }
+  .A .sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .A .title { position: absolute; left: 24px; bottom: 22px; }
+  .A .title h1 { margin: 0; font-size: 52px; line-height: 1; font-weight: 800; font-stretch: 125%; letter-spacing: -1.6px; }
+  .A .title p { margin: 8px 0 0; font-size: 14px; color: var(--ink2); }
+  .A .list { flex: 1; min-height: 0; padding: 8px 24px 0; }
+  .A .cam { padding: 18px 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .A .cam:first-child { border-top: 0; }
+  .A .cam h2 { margin: 0; font-size: 21px; font-weight: 700; font-stretch: 112%; letter-spacing: -0.3px; }
+  .A .cam .when { font-size: 13px; color: var(--ink2); align-self: center; }
+  .A .cam .meta { grid-column: 1 / -1; font-size: 14px; color: var(--ink2); line-height: 20px; }
+  .A .cam .meta b { color: var(--ink); font-weight: 500; }
+  .A .cam .vendor { color: var(--ink); }
+  .A .cam .vendor .sym { font-size: 16px; vertical-align: -3px; margin-right: 4px; color: var(--ink2); }
+  .A .bottom { padding: 12px 24px calc(var(--safe-bottom) + 16px); }
+  .A .add { height: 56px; border-radius: 28px; background: var(--accent); color: var(--onaccent); display: flex; align-items: center;
+            justify-content: center; gap: 10px; font-size: 17px; font-weight: 700; font-stretch: 112%; }
+  .A .add .sym { font-size: 22px; font-variation-settings: "FILL" 0, "wght" 600, "GRAD" 0, "opsz" 24; }
+
+  /* ============ B — the switchboard (object) ============ */
+  .B { --ground:#1C6B5E; --deep:#155248; --ink:#F6F0E1; --ink2:#C6DDD4; --rule:#2E7B6E;
+       --accent:#E8452E; --onaccent:#FFF6EE; background: var(--ground); color: var(--ink); font-family: "Bricolage Grotesque", var(--rf); }
+  .B .top { padding: calc(var(--safe-top) + 28px) 20px 0; }
+  .B h1 { margin: 0; font-size: 56px; line-height: .95; font-weight: 800; letter-spacing: -2px; font-variation-settings: "wdth" 85; }
+  .B .sub { margin-top: 10px; font-size: 15px; color: var(--ink2); }
+  .B .sockets { display: flex; gap: 10px; margin: 26px 20px 8px; }
+  .B .sock { flex: 1; background: var(--deep); border-radius: 18px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; }
+  .B .jack { width: 30px; height: 30px; border-radius: 50%; background: #0E3A33; border: 3px solid var(--ink); flex: none; display: grid; place-items: center;
+             font-weight: 800; font-size: 14px; }
+  .B .sock .l1 { font-size: 15px; font-weight: 700; }
+  .B .sock .l2 { font-size: 12px; color: var(--ink2); font-family: "IBM Plex Mono", var(--rmono); }
+  .B .rows { flex: 1; min-height: 0; padding: 0 20px; position: relative; }
+  .B .row { display: grid; grid-template-columns: 1fr 44px; align-items: center; padding: 16px 0; border-top: 1.5px solid var(--rule); }
+  .B .row h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.4px; }
+  .B .row .m { font-size: 13px; color: var(--ink2); margin-top: 4px; font-family: "IBM Plex Mono", var(--rmono); }
+  .B .plug { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-weight: 800; color: var(--onaccent); justify-self: end; }
+  .B .plug.b { background: transparent; border: 3px solid var(--accent); color: var(--ink); }
+  .B .cord { position: absolute; inset: 0; pointer-events: none; }
+  .B .bottom { padding: 12px 20px calc(var(--safe-bottom) + 16px); }
+  .B .add { height: 60px; border-radius: 20px; background: var(--accent); color: var(--onaccent); display: flex; align-items: center; justify-content: center;
+            gap: 10px; font-size: 19px; font-weight: 700; }
+
+  /* ============ C — the installer's wiring sheet (printed) ============ */
+  .C { --ground:#EEF1EF; --raised:#FFFFFF; --ink:#141719; --ink2:#535C61; --ink3:#7C858A; --rule:#C9D0CE;
+       --accent:#2452C2; --onaccent:#FFFFFF; background: var(--ground); color: var(--ink); font-family: "IBM Plex Sans Condensed", var(--rf); }
+  .C .top { padding: calc(var(--safe-top) + 26px) 20px 6px; display: flex; align-items: baseline; justify-content: space-between; }
+  .C h1 { margin: 0; font-size: 46px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .C .count { font-family: "IBM Plex Mono", var(--rmono); font-size: 13px; color: var(--ink2); }
+  .C .lead { margin: 6px 20px 22px; font-size: 15px; color: var(--ink2); line-height: 21px; max-width: 330px; }
+  .C .sheet { flex: 1; min-height: 0; padding: 0 20px; }
+  .C .item { padding: 16px 0 18px; border-top: 1px solid var(--rule); }
+  .C .item h2 { margin: 0 0 12px; font-size: 22px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+  .C .item h2 span { font-family: "IBM Plex Mono", var(--rmono); font-size: 12px; font-weight: 400; color: var(--ink2); }
+  .C .wire { display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; }
+  .C .node { font-family: "IBM Plex Mono", var(--rmono); font-size: 12.5px; line-height: 16px; }
+  .C .node small { display: block; font-size: 11px; color: var(--ink2); }
+  .C .line { height: 2px; background: var(--accent); margin: 0 8px; position: relative; }
+  .C .line::after { content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--accent); }
+  .C .line.vendor { background: repeating-linear-gradient(90deg, var(--ink2) 0 6px, transparent 6px 10px); }
+  .C .line.vendor::after { border-left-color: var(--ink2); }
+  .C .bottom { padding: 12px 20px calc(var(--safe-bottom) + 16px); }
+  .C .add { height: 56px; border-radius: 6px; background: var(--accent); color: var(--onaccent); display: flex; align-items: center; justify-content: center;
+            gap: 8px; font-size: 18px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- A -->
+<section class="screen A" data-name="explore-a-lamp" data-time="21:14" data-chrome="light">
+  <div class="body">
+    <div class="sky" data-bleed>
+      <svg viewBox="0 0 411 330" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="aGlow" cx="300" cy="118" r="210" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#F0A03C" stop-opacity=".55"/>
+            <stop offset=".35" stop-color="#C97A2A" stop-opacity=".22"/>
+            <stop offset="1" stop-color="#14110E" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="aCone" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#F0A03C" stop-opacity=".30"/>
+            <stop offset="1" stop-color="#F0A03C" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect width="411" height="330" fill="#14110E"/>
+        <rect width="411" height="330" fill="url(#aGlow)"/>
+        <path d="M300 128 L180 330 L420 330 Z" fill="url(#aCone)"/>
+        <rect x="0" y="0" width="411" height="38" fill="#0E0C0A"/>
+        <rect x="270" y="38" width="60" height="10" rx="3" fill="#3A3129"/>
+        <path d="M300 48 V70" stroke="#3A3129" stroke-width="3"/>
+        <!-- bulb camera -->
+        <path d="M282 70 h36 v14 h-36z" fill="#D9D2C6"/>
+        <path d="M276 84 h48 l6 22 h-60z" fill="#ECE6DC"/>
+        <circle cx="300" cy="118" r="34" fill="#F7F2EA"/>
+        <circle cx="300" cy="126" r="19" fill="#1B1714"/>
+        <circle cx="300" cy="126" r="11" fill="#2C2620"/>
+        <circle cx="304" cy="122" r="4" fill="#F0A03C" opacity=".9"/>
+        <circle cx="285" cy="104" r="2.2" fill="#C94A2B"/>
+      </svg>
+      <div class="title">
+        <h1>Kamery</h1>
+        <p class="tnum">3 skonfigurowane · żadna nie łączy się z Chinami bez Twojej zgody</p>
+      </div>
+    </div>
+    <div class="list">
+      <div class="cam"><h2>Korytarz</h2><span class="when">dziś 12:27</span>
+        <div class="meta tnum">Wi-Fi <b>MyHomeNet</b> · serwer <b>192.168.0.50:8882</b></div></div>
+      <div class="cam"><h2>Garaż</h2><span class="when">3 gru</span>
+        <div class="meta tnum">Wi-Fi <b>MyHomeNet-Garaz</b> · serwer <b>192.168.0.50:8882</b></div></div>
+      <div class="cam"><h2>Strych</h2><span class="when">28 lis</span>
+        <div class="meta"><span class="vendor"><span class="sym">cloud</span>chmura producenta</span> · sig.gps555.net</div></div>
+    </div>
+    <div class="bottom"><div class="add"><span class="sym">add_link</span>Dodaj kamerę</div></div>
+  </div>
+</section>
+
+<!-- B -->
+<section class="screen B" data-name="explore-b-switchboard" data-time="21:14" data-chrome="light">
+  <div class="body">
+    <div class="top"><h1>Kamery</h1><div class="sub">Każda wpięta tam, gdzie ją wepniesz.</div></div>
+    <div class="sockets">
+      <div class="sock"><div class="jack">A</div><div><div class="l1">Mój serwer</div><div class="l2">192.168.0.50</div></div></div>
+      <div class="sock"><div class="jack">B</div><div><div class="l1">Producent</div><div class="l2">gps555.net</div></div></div>
+    </div>
+    <div class="rows">
+      <div class="row"><div><h2>Korytarz</h2><div class="m">MyHomeNet · dziś 12:27</div></div><div class="plug">A</div></div>
+      <div class="row"><div><h2>Garaż</h2><div class="m">MyHomeNet-Garaz · 3 gru</div></div><div class="plug">A</div></div>
+      <div class="row"><div><h2>Strych</h2><div class="m">MyHomeNet · 28 lis</div></div><div class="plug b">B</div></div>
+    </div>
+    <div class="bottom"><div class="add"><span class="sym">cable</span>Podłącz nową kamerę</div></div>
+  </div>
+</section>
+
+<!-- C -->
+<section class="screen C" data-name="explore-c-wiring" data-time="21:14">
+  <div class="body">
+    <div class="top"><h1>Kamery</h1><span class="count tnum">3 / W12</span></div>
+    <p class="lead">Kamera wysyła obraz tylko pod adres wpisany przy konfiguracji.</p>
+    <div class="sheet">
+      <div class="item"><h2>Korytarz <span class="tnum">dziś 12:27</span></h2>
+        <div class="wire"><div class="node">W12<small>…345678</small></div><div class="line"></div>
+          <div class="node">MyHomeNet<small>2,4 GHz</small></div><div class="line"></div><div class="node tnum">192.168.0.50<small>:8882</small></div></div></div>
+      <div class="item"><h2>Garaż <span class="tnum">3 gru</span></h2>
+        <div class="wire"><div class="node">W12<small>…654321</small></div><div class="line"></div>
+          <div class="node">MyHomeNet-Garaz<small>2,4 GHz</small></div><div class="line"></div><div class="node tnum">192.168.0.50<small>:8882</small></div></div></div>
+      <div class="item"><h2>Strych <span class="tnum">28 lis</span></h2>
+        <div class="wire"><div class="node">W12<small>…501234</small></div><div class="line"></div>
+          <div class="node">MyHomeNet<small>2,4 GHz</small></div><div class="line vendor"></div><div class="node">gps555.net<small>producent</small></div></div></div>
+    </div>
+    <div class="bottom"><div class="add"><span class="sym">add</span>Dodaj kamerę</div></div>
+  </div>
+</section>
+
+<script src="assets/device.js"></script>
+</body>
+</html>
