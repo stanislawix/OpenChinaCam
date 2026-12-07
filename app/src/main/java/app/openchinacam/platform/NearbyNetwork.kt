@@ -17,5 +17,5 @@ data class NearbyNetwork(
 fun toNearbyNetwork(ssid: String, frequencyMhz: Int, capabilities: String, levelDbm: Int): NearbyNetwork? {
     if (ssid.isBlank()) return null
     val secured = listOf("WPA", "WEP", "RSN", "SAE", "PSK", "EAP").any { capabilities.contains(it) }
-    return NearbyNetwork(ssid, frequencyMhz, secured, capabilities.contains("WPA2") || capabilities.contains("RSN"), levelDbm)
+    return NearbyNetwork(ssid, frequencyMhz, secured, capabilities.contains("WPA2") || (capabilities.contains("RSN") && capabilities.contains("PSK")), levelDbm)
 }

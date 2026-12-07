@@ -27,4 +27,10 @@ class NearbyNetworkTest {
         val n = toNearbyNetwork("x", 2412, "[SAE-CCMP][ESS]", -50)!!
         assertTrue(n.secured); assertFalse(n.wpa2)
     }
+
+    @Test fun wpa3OnlyIsNotWpa2() = assertFalse(toNearbyNetwork("x", 2412, "[RSN-SAE-CCMP][ESS]", -50)!!.wpa2)
+
+    @Test fun transitionIsWpa2() = assertTrue(toNearbyNetwork("x", 2412, "[RSN-PSK+SAE-CCMP][ESS]", -50)!!.wpa2)
+
+    @Test fun rsnPskIsWpa2() = assertTrue(toNearbyNetwork("x", 2412, "[RSN-PSK-CCMP][ESS]", -50)!!.wpa2)
 }

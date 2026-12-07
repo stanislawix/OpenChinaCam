@@ -4,6 +4,9 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -13,16 +16,40 @@ import org.robolectric.Shadows.shadowOf
 import javax.net.SocketFactory
 
 class CameraApConnectorTest {
-    private fun requester(onRequest: (onReady: (Ready) -> Unit, onUnavailable: () -> Unit) -> Unit) =
-        object : NetworkRequester {
-            var released = 0
-            override fun request(apSsid: String, onReady: (Ready) -> Unit, onUnavailable: () -> Unit): AutoCloseable {
-                onRequest(onReady, onUnavailable)
-                return AutoCloseable { released++ }
-            }
+    private class Fake(val onRequest: (avail: (SocketFactory) -> Unit, gw: (String) -> Unit, no: () -> Unit) -> Unit) : NetworkRequester {
+        var released = 0
+        override fun request(apSsid: String, onAvailable: (SocketFactory) -> Unit, onGateway: (String) -> Unit, onUnavailable: () -> Unit): AutoCloseable {
+            onRequest(onAvailable, onGateway, onUnavailable)
+            return AutoCloseable { released++ }
         }
+    }
 
-    private val ready = Ready(SocketFactory.getDefault(), "10.0.0.1")
+    private fun requester(onRequest: (avail: (SocketFactory) -> Unit, no: () -> Unit) -> Unit) =
+        Fake { avail, gw, no -> onRequest(avail, no); gw("10.0.0.1") }
+
+    private val ready = SocketFactory.getDefault()
+
+    @Test fun gatewayArrivingLaterIsUsed() = runTest {
+        val gwHolder = arrayOfNulls<(String) -> Unit>(1)
+        val r = Fake { avail, gw, _ -> avail(ready); gwHolder[0] = gw }
+        val job = async { CameraApConnector(r).withCameraNetwork("ap") { _, host -> host } }
+        runCurrent(); gwHolder[0]!!("172.16.0.1")
+        assertEquals("172.16.0.1", job.await())
+    }
+
+    @Test fun noGatewayFallsBack() = runTest {
+        val r = Fake { avail, _, _ -> avail(ready) }
+        assertEquals("192.168.1.1", CameraApConnector(r).withCameraNetwork("ap") { _, host -> host })
+        assertEquals(1, r.released)
+    }
+
+    @Test fun throwingRequestReturnsNull() = runTest {
+        val r = object : NetworkRequester {
+            override fun request(apSsid: String, onAvailable: (SocketFactory) -> Unit, onGateway: (String) -> Unit, onUnavailable: () -> Unit): AutoCloseable =
+                throw SecurityException("no")
+        }
+        assertNull(CameraApConnector(r).withCameraNetwork("ap") { _, _ -> 1 })
+    }
 
     @Test fun releasedAfterBlockReturns() = runTest {
         val r = requester { ok, _ -> ok(ready) }
@@ -73,5 +100,26 @@ class WifiScannerTest {
             android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.NEARBY_WIFI_DEVICES)
         @Suppress("DEPRECATION") ctx.getSystemService(WifiManager::class.java).setWifiEnabled(false)
         assertEquals(ScanState.Problem(ScanProblem.WIFI_OFF), WifiScanner(ctx).scan().first())
+    }
+
+    @Suppress("DEPRECATION")
+    private fun granted() {
+        shadowOf(ctx as android.app.Application).grantPermissions(
+            android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.NEARBY_WIFI_DEVICES)
+    }
+
+    private fun sr(ssid: String, level: Int) = android.net.wifi.ScanResult().apply {
+        SSID = ssid; this.level = level; frequency = 2437; capabilities = "[ESS]"
+    }
+
+    @Test fun throttledStillEmitsCachedDeduplicatedStrongest() = runTest {
+        granted()
+        val shadow = shadowOf(ctx.getSystemService(WifiManager::class.java))
+        shadow.setStartScanSucceeds(false)
+        shadow.setScanResults(listOf(sr("A", -70), sr("A", -40), sr("B", -60)))
+        val states = WifiScanner(ctx).scan().take(2).toList()
+        assertEquals(ScanState.Problem(ScanProblem.THROTTLED), states[0])
+        val nets = (states[1] as ScanState.Results).networks
+        assertEquals(listOf("A" to -40, "B" to -60), nets.map { it.ssid to it.levelDbm })
     }
 }

@@ -1,6 +1,7 @@
 package app.openchinacam.platform
 
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
@@ -10,16 +11,24 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet4Address
 import javax.net.SocketFactory
 
-internal class Ready(val socketFactory: SocketFactory, val host: String)
-
 /** Platform seam so release-on-every-exit can be unit tested without driving real network callbacks. */
 internal interface NetworkRequester {
     /** Starts the request; the returned handle releases it (idempotent). */
-    fun request(apSsid: String, onReady: (Ready) -> Unit, onUnavailable: () -> Unit): AutoCloseable
+    fun request(
+        apSsid: String,
+        onAvailable: (SocketFactory) -> Unit,
+        onGateway: (String) -> Unit,
+        onUnavailable: () -> Unit,
+    ): AutoCloseable
 }
 
 internal class AndroidNetworkRequester(private val connectivity: ConnectivityManager) : NetworkRequester {
-    override fun request(apSsid: String, onReady: (Ready) -> Unit, onUnavailable: () -> Unit): AutoCloseable {
+    override fun request(
+        apSsid: String,
+        onAvailable: (SocketFactory) -> Unit,
+        onGateway: (String) -> Unit,
+        onUnavailable: () -> Unit,
+    ): AutoCloseable {
         val spec = WifiNetworkSpecifier.Builder().setSsid(apSsid).build()
         val req = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
@@ -27,18 +36,26 @@ internal class AndroidNetworkRequester(private val connectivity: ConnectivityMan
             .setNetworkSpecifier(spec)
             .build()
         val cb = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) = onReady(Ready(network.socketFactory, gateway(network)))
+            override fun onAvailable(network: Network) {
+                onAvailable(network.socketFactory)
+                connectivity.getLinkProperties(network)?.let { gateway(it)?.let(onGateway) }
+            }
+            override fun onLinkPropertiesChanged(network: Network, lp: LinkProperties) {
+                gateway(lp)?.let(onGateway)
+            }
             override fun onUnavailable() = onUnavailable()
         }
-        connectivity.requestNetwork(req, cb)
+        try {
+            connectivity.requestNetwork(req, cb)
+        } catch (e: RuntimeException) { // SecurityException, TooManyRequestsException
+            runCatching { connectivity.unregisterNetworkCallback(cb) }
+            throw e
+        }
         return AutoCloseable { runCatching { connectivity.unregisterNetworkCallback(cb) } }
     }
 
-    // shortcut: link properties may not be populated yet at onAvailable; then we fall back to 192.168.1.1.
-    private fun gateway(network: Network): String =
-        connectivity.getLinkProperties(network)?.routes
-            ?.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
-            ?: "192.168.1.1"
+    private fun gateway(lp: LinkProperties): String? =
+        lp.routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
 }
 
 class CameraApConnector internal constructor(private val requester: NetworkRequester) {
@@ -50,13 +67,24 @@ class CameraApConnector internal constructor(private val requester: NetworkReque
         timeoutMs: Long = 30_000,
         block: suspend (socketFactory: SocketFactory, cameraHost: String) -> T,
     ): T? {
-        val ready = CompletableDeferred<Ready?>()
-        val handle = requester.request(apSsid, { ready.complete(it) }, { ready.complete(null) })
+        val available = CompletableDeferred<SocketFactory?>()
+        val gateway = CompletableDeferred<String>()
+        val handle = try {
+            requester.request(apSsid, { available.complete(it) }, { gateway.complete(it) }, { available.complete(null) })
+        } catch (e: Exception) { // SecurityException, too many requests: same outcome as a declined prompt
+            return null
+        }
         try {
-            val net = withTimeoutOrNull(timeoutMs) { ready.await() } ?: return null
-            return block(net.socketFactory, net.host)
+            val sf = withTimeoutOrNull(timeoutMs) { available.await() } ?: return null
+            val host = withTimeoutOrNull(GATEWAY_WAIT_MS) { gateway.await() } ?: DEFAULT_HOST
+            return block(sf, host)
         } finally {
             handle.close()
         }
+    }
+
+    private companion object {
+        const val GATEWAY_WAIT_MS = 3_000L
+        const val DEFAULT_HOST = "192.168.1.1"
     }
 }
