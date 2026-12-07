@@ -11,15 +11,26 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 
 private object CameraListSerializer : Serializer<List<CameraRecord>> {
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
     private val ser = ListSerializer(CameraRecord.serializer())
     override val defaultValue: List<CameraRecord> = emptyList()
 
-    // Corrupt/unknown content -> empty list instead of a crash.
+    // Decode per element: one unreadable record (e.g. unknown enum from a newer build) is dropped
+    // alone instead of wiping the whole list on the next write. Non-JSON input -> empty list.
     override suspend fun readFrom(input: InputStream): List<CameraRecord> =
         try {
-            Json.decodeFromString(ser, input.readBytes().decodeToString())
+            json.parseToJsonElement(input.readBytes().decodeToString()).jsonArray.mapNotNull {
+                try {
+                    json.decodeFromJsonElement(CameraRecord.serializer(), it)
+                } catch (e: SerializationException) {
+                    null
+                } catch (e: IllegalArgumentException) {
+                    null
+                }
+            }
         } catch (e: SerializationException) {
             defaultValue
         } catch (e: IllegalArgumentException) {
@@ -27,7 +38,7 @@ private object CameraListSerializer : Serializer<List<CameraRecord>> {
         }
 
     override suspend fun writeTo(t: List<CameraRecord>, output: OutputStream) =
-        output.write(Json.encodeToString(ser, t).encodeToByteArray())
+        output.write(json.encodeToString(ser, t).encodeToByteArray())
 }
 
 class CameraRepository(file: File, scope: CoroutineScope) {

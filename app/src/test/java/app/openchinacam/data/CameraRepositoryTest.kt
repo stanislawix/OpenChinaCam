@@ -3,7 +3,11 @@ package app.openchinacam.data
 import app.openchinacam.driver.CameraFamily
 import app.openchinacam.driver.CameraShape
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -81,5 +85,39 @@ class CameraRepositoryTest {
     @Test fun corruptedFileGivesEmptyList() = runTest {
         val f = tmp.newFile().apply { writeText("{not json") }
         assertEquals(emptyList<CameraRecord>(), repo(f, Job()).cameras.first())
+    }
+
+    @Test fun concurrentRestoreRemoveUpsertNeverDuplicates() = runTest {
+        val job = Job()
+        val r = CameraRepository(tmp.newFile(), CoroutineScope(Dispatchers.Default + job))
+        val a = rec("a", 1)
+        r.upsert(a); r.upsert(rec("b", 2))
+        val removed = r.remove("a")!!
+        withContext(Dispatchers.Default) {
+            listOf(
+                async { r.restore(removed) }, async { r.restore(removed) },
+                async { r.remove("b") }, async { r.upsert(rec("c", 3)) }, async { r.restore(removed) },
+            ).awaitAll()
+        }
+        val uids = r.cameras.first().map { it.uid }
+        assertEquals(uids.distinct(), uids)
+        assertEquals(1, uids.count { it == "a" })
+        assertNull(r.remove("zzz"))
+        assertEquals(a, r.remove("a"))
+        assertNull(r.remove("a"))
+        job.cancel()
+    }
+
+    private val good = """{"uid":"g","name":"g","family":"ZIOT","shape":"BULB","ssid":"s","server":"x","configuredAtEpochMs":1,"apName":"ap"}"""
+
+    @Test fun unknownEnumDropsOnlyThatRecord() = runTest {
+        val bad = good.replace("\"g\"", "\"f\"").replace("ZIOT", "FUTURE_BRAND")
+        val f = tmp.newFile().apply { writeText("[$good,$bad]") }
+        assertEquals(listOf("g"), repo(f, Job()).cameras.first().map { it.uid })
+    }
+
+    @Test fun unknownFieldIsIgnored() = runTest {
+        val f = tmp.newFile().apply { writeText("[${good.dropLast(1)},\"extra\":42}]") }
+        assertEquals(listOf("g"), repo(f, Job()).cameras.first().map { it.uid })
     }
 }
