@@ -10,7 +10,7 @@ sealed interface SetupResult {
     data class Failure(val reason: FailureReason) : SetupResult
 }
 
-enum class FailureReason { NO_CONNECTION, NO_REPLY, BAD_REPLY }
+enum class FailureReason { NO_CONNECTION, NO_REPLY, BAD_REPLY, INVALID_REQUEST }
 
 interface CameraDriver {
     val family: CameraFamily

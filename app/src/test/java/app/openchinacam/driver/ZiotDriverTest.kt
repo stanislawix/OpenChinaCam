@@ -56,6 +56,18 @@ class ZiotDriverTest {
         assertEquals(SetupResult.Accepted("880012345678"), configure())
     }
 
+    @Test fun slowDripHitsOverallDeadline() {
+        fake { s -> repeat(20) { s.getOutputStream().write(0x86); s.getOutputStream().flush(); Thread.sleep(200) } }
+        val t = System.currentTimeMillis()
+        assertEquals(SetupResult.Failure(FailureReason.NO_REPLY), configure())
+        assertTrue(System.currentTimeMillis() - t < 1500)
+    }
+
+    @Test fun oversizedFieldIsInvalidRequest() {
+        val r = runBlocking { driver().configure(sf, "127.0.0.1", request.copy(password = "x".repeat(300))) }
+        assertEquals(SetupResult.Failure(FailureReason.INVALID_REQUEST), r)
+    }
+
     @Test fun probeOpenPortIsTrue() {
         fake { }
         assertTrue(runBlocking { driver().probe(sf, "127.0.0.1") })

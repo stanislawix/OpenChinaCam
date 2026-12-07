@@ -31,34 +31,41 @@ class ZiotDriver(
 
     override suspend fun configure(socketFactory: SocketFactory, cameraHost: String, request: SetupRequest): SetupResult =
         withContext(Dispatchers.IO) {
-            try {
-                socketFactory.createSocket().use { s ->
-                    s.soTimeout = timeoutMs
-                    s.connect(InetSocketAddress(cameraHost, port), timeoutMs)
-                    s.getOutputStream().apply {
-                        write(ZiotSetupFrame.encode(request.ssid, request.password, request.server.toString(), request.tzMinutes))
-                        flush()
-                    }
-                    SetupResult.Accepted(ZiotSetupFrame.decodeUid(readFrame(s.getInputStream())))
+            val frame = try {
+                ZiotSetupFrame.encode(request.ssid, request.password, request.server.toString(), request.tzMinutes)
+            } catch (e: IllegalArgumentException) {
+                return@withContext SetupResult.Failure(FailureReason.INVALID_REQUEST)
+            }
+            val s = try {
+                socketFactory.createSocket().also {
+                    try { it.connect(InetSocketAddress(cameraHost, port), timeoutMs) } catch (e: IOException) { it.close(); throw e }
                 }
-            } catch (e: ZiotProtocolException) {
-                SetupResult.Failure(FailureReason.BAD_REPLY)
-            } catch (e: SocketTimeoutException) {
-                // connect timeouts are SocketTimeoutException too; tell them apart by phase
-                SetupResult.Failure(if (e.message?.contains("onnect") == true) FailureReason.NO_CONNECTION else FailureReason.NO_REPLY)
-            } catch (e: EOFException) {
-                SetupResult.Failure(FailureReason.NO_REPLY)
             } catch (e: IOException) {
-                SetupResult.Failure(FailureReason.NO_CONNECTION)
+                return@withContext SetupResult.Failure(FailureReason.NO_CONNECTION)
+            }
+            s.use {
+                try {
+                    val deadline = System.nanoTime() + timeoutMs * 1_000_000L
+                    s.getOutputStream().apply { write(frame); flush() }
+                    SetupResult.Accepted(ZiotSetupFrame.decodeUid(readFrame(s, deadline)))
+                } catch (e: ZiotProtocolException) {
+                    SetupResult.Failure(FailureReason.BAD_REPLY)
+                } catch (e: IOException) { // timeout, EOF, reset: all "no reply"
+                    SetupResult.Failure(FailureReason.NO_REPLY)
+                }
             }
         }
 
-    /** Reads until the header's length says the frame is complete; garbage magic returns early so decode rejects it. */
-    private fun readFrame(input: java.io.InputStream): ByteArray {
+    /** Reads until the header's length says the frame is complete, within one overall deadline; garbage magic returns early so decode rejects it. */
+    private fun readFrame(s: java.net.Socket, deadline: Long): ByteArray {
+        val input = s.getInputStream()
         val out = ByteArrayOutputStream()
         val buf = ByteArray(256)
         var total = Int.MAX_VALUE
         while (out.size() < total) {
+            val left = (deadline - System.nanoTime()) / 1_000_000L
+            if (left <= 0) throw SocketTimeoutException("deadline")
+            s.soTimeout = left.toInt()
             val n = input.read(buf)
             if (n < 0) throw EOFException()
             out.write(buf, 0, n)
