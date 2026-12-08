@@ -59,7 +59,7 @@ Ramka: `86 86 | len:u16be | cmd:u16be | plen:u16be | payload | xor:u8 | 0D`
 ## Test własnego serwera (11:27) — DZIAŁA
 `redirect.sh on` (DNAT 47.97.71.82:8882/8885 → 10.42.0.1) + `tools/fakesig.py --ip 10.42.0.1` + restart zasilania kamery:
 - rejestracja 0x0001 → nasze 0x8000 (relay = 10.42.0.1:10000) → 0x8005 token → 0x8301 `13 00 00` → kamera ack 0x1301 i po ~1 s RTP na 10.42.0.1:10000
-- ~8 fps, ~17 KB/klatkę JPEG 640x480, audio PCMU ~16 pkt/s; token skopiowany z chmury NIE jest weryfikowany
+- ~8 fps, ~17 KB/klatkę JPEG 640x480, audio PCMU ~16 pkt/s; token NIE jest weryfikowany (inna wartość działa), ale sama ramka 0x8005 jest wymagana: bez niej kamera się rejestruje i nie wysyła obrazu (test W12, 2026-12-08)
 - kamera wysyła 0x0021 co ~1 s podczas strumienia (statystyki/keepalive?), odpowiadamy 0x8001 — działa
 - kamera otwiera też TCP :8885 i rejestruje się tam (wystarcza ack 0x8001)
 - NIEsprawdzone: czy wystarczy bez 0x8005 / bez 0x8002 keepalive; co robią 0x0004 `01 00 03 00 0x`; sterowanie PTZ/IR/światłem

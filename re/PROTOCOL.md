@@ -58,7 +58,7 @@ Server replies to most camera frames with `0x8001` = `ack seq u16be | acked cmd 
 | cmd | data | effect |
 |---|---|---|
 | 8000 | `ack seq u16be | relay ip [20] | rtsp port u16be (554) | rtp port u16be (10000) | stun host [32] | stun port u16be | media server ip [32] | port u16be (8885)` | registration reply; **RTP goes to relay ip : rtp port** |
-| 8005 | 20-char session token (not validated) | sent before start |
+| 8005 | 20-char session token (content not validated, but the frame is required: without it the camera never streams; tested on W12 2026-12-08) | sent before start |
 | 8002 | same token | keepalive every 5 s while streaming |
 | 8301 | `op u8 | arg len u16be | arg` | control, see below |
 | 8500 (on 8885) | `08 | RTP packet` | talk audio to camera speaker |
