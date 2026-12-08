@@ -83,8 +83,8 @@ object Ziot {
     private fun padded(s: String, n: Int) = s.toByteArray(Charsets.US_ASCII).copyOf(n)
 
     /** Data of the 0x8000 reply: ack seq, relay endpoints (RTSP 554, RTP 10000, :13478, signalling 8885). */
-    fun registerReply(ackSeq: Int, ip: String): ByteArray =
-        u16(ackSeq) + padded(ip, 20) + u16(554) + u16(10000) + padded(ip, 32) + u16(13478) + padded(ip, 32) + u16(8885)
+    fun registerReply(ackSeq: Int, ip: String, rtpPort: Int = 10000, mediaPort: Int = 8885): ByteArray =
+        u16(ackSeq) + padded(ip, 20) + u16(554) + u16(rtpPort) + padded(ip, 32) + u16(13478) + padded(ip, 32) + u16(mediaPort)
 
     fun ack(ackSeq: Int, cmd: Int): ByteArray = u16(ackSeq) + u16(cmd) + byteArrayOf(0)
 
