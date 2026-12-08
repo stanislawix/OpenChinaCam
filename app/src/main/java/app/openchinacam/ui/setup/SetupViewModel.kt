@@ -138,7 +138,7 @@ class SetupViewModel(
         if (_state.value.serverChoice == ServerChoice.PHONE && !_state.value.sending) {
             // The phone may have changed network since the step was shown; never send a stale address.
             val ip = phoneIp()
-            _state.update { fixChoice(it.copy(phoneIp = ip)) }
+            _state.update { it.copy(phoneIp = ip) } // keep PHONE selected (row shows disabled): never silently pick another server
             if (ip == null) return
         }
         val s = _state.value

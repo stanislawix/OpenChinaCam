@@ -195,7 +195,11 @@ class SetupViewModelTest {
         assertNull(driver.request)
         assertEquals(0, net.released)
         assertNull(vm.state.value.phoneIp)
-        assertEquals(ServerChoice.MINE, vm.state.value.serverChoice)
+        assertEquals(ServerChoice.PHONE, vm.state.value.serverChoice) // never auto-switched
+        vm.next() // a second tap must not configure a server the user did not choose
+        assertEquals(Step.SERVER, vm.state.value.step)
+        assertNull(driver.request)
+        assertEquals(ServerChoice.PHONE, vm.state.value.serverChoice)
     }
 
     @Test fun noPhoneIpIgnoresPhoneChoice() {
