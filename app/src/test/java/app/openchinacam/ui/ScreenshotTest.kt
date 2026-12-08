@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.graphics.asImageBitmap
 import app.openchinacam.data.CameraRecord
 import app.openchinacam.driver.CameraFamily
 import app.openchinacam.driver.CameraShape
@@ -31,6 +32,10 @@ import app.openchinacam.ui.setup.Signature
 import app.openchinacam.ui.setup.Step
 import app.openchinacam.driver.SetupResult
 import app.openchinacam.ui.art.LightState
+import app.openchinacam.ui.live.LiveActions
+import app.openchinacam.ui.live.LivePhase
+import app.openchinacam.ui.live.LiveScreen
+import app.openchinacam.ui.live.LiveState
 import app.openchinacam.ui.theme.OccTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Clock
@@ -126,4 +131,33 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun setupTurnSmall() =
         shot("setup-turn-small", true, setup(done, Signature(-32f, 0f, Phase.REPLY, LightState.HALF)), 36)
     @Test @Config(qualifiers = SMALL) fun setupDoneSmall() = shot("setup-done-small", true, setup(done, Signature(0f, 1f, Phase.READY)), 36)
+
+    // --- live view: frames are a generated gradient, never camera footage ---
+    private val frame = android.graphics.Bitmap.createBitmap(640, 480, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+        val c = android.graphics.Canvas(b)
+        c.drawRect(0f, 0f, 640f, 480f, android.graphics.Paint().apply {
+            shader = android.graphics.LinearGradient(0f, 0f, 640f, 480f, 0xFFB5651D.toInt(), 0xFF3A1F0C.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        })
+        c.drawRect(220f, 160f, 420f, 400f, android.graphics.Paint().apply { color = 0xFFE9DCC4.toInt() })
+    }.asImageBitmap()
+    private val liveSt = LiveState(LivePhase.LIVE, frame, fps = 8, cameraServer = "192.168.0.23:8882", phoneIp = null)
+    private fun live(st: LiveState, small: Boolean, reveal: Float? = null): @Composable () -> Unit = { LiveScreen(st, korytarz, LiveActions(), small, reveal) }
+    @Test @Config(qualifiers = BIG) fun live09Big() = shot("live-09-big", true, live(liveSt.copy(sound = true), false), 32)
+    @Test @Config(qualifiers = BIG) fun live09aBig() = shot("live-09a-big", true, live(liveSt, false, 0.5f), 32)
+    @Test @Config(qualifiers = BIG) fun live10Big() = shot("live-10-big", true, live(LiveState(), false), 32)
+    @Test @Config(qualifiers = BIG) fun live11Big() = shot(
+        "live-11-big", true, live(LiveState(LivePhase.NOT_REPORTING, cameraServer = "192.168.0.23:8882", phoneIp = "192.168.0.31"), false), 32,
+    )
+    @Test @Config(qualifiers = BIG) fun live12Big() =
+        shot("live-12-big", true, live(liveSt.copy(night = true, talking = true, talkLevel = 0.6f), false), 32)
+    @Test @Config(qualifiers = BIG) fun live13Big() = shot("live-13-big", false, live(liveSt.copy(light = true), false), 32)
+    @Test @Config(qualifiers = SMALL) fun live09Small() = shot("live-09-small", true, live(liveSt, true), 32)
+    @Test @Config(qualifiers = SMALL) fun live09aSmall() = shot("live-09a-small", true, live(liveSt, true, 0.5f), 32)
+    @Test @Config(qualifiers = SMALL) fun live10Small() = shot("live-10-small", true, live(LiveState(), true), 32)
+    @Test @Config(qualifiers = SMALL) fun live11Small() = shot(
+        "live-11-small", true, live(LiveState(LivePhase.NOT_REPORTING, cameraServer = "192.168.0.23:8882", phoneIp = "192.168.0.31"), true), 32,
+    )
+    @Test @Config(qualifiers = SMALL) fun live12Small() =
+        shot("live-12-small", true, live(liveSt.copy(night = true, talking = true, talkLevel = 0.6f), true), 32)
+    @Test @Config(qualifiers = SMALL) fun live13Small() = shot("live-13-small", false, live(liveSt.copy(light = true), true), 32)
 }

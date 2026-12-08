@@ -121,4 +121,30 @@
     <string name="pick_other_camera">Wybierz inną kamerę</string>
     <string name="fix_data">Popraw dane</string>
     <string name="save_failed">Nie udało się zapisać kamery. Spróbuj ponownie.</string>
+
+    <string name="live_details">Szczegóły</string>
+    <string name="live_pill">Na żywo · %1$d kl/s</string>
+    <string name="live_pill_night">Na żywo · noc</string>
+    <string name="live_pill_small">%1$d kl/s</string>
+    <string name="live_pill_night_small">noc</string>
+    <string name="live_hint">Przesuń po obrazie, żeby obrócić kamerę.</string>
+    <string name="live_sound">Dźwięk</string>
+    <string name="live_night">Noc</string>
+    <string name="live_light">Światło</string>
+    <string name="live_talk">Przytrzymaj, żeby mówić</string>
+    <string name="live_talking">Mówisz… puść, żeby skończyć</string>
+    <string name="live_waiting">Czekam na kamerę…</string>
+    <string name="live_waiting_sub">Zwykle 2–3 sekundy.</string>
+    <string name="live_missing_title">Kamera się nie zgłasza</string>
+    <string name="live_missing_body">Kamera wysyła obraz do %1$s, a&#160;ten telefon ma teraz adres %2$s.</string>
+    <string name="live_missing_body_no_wifi">Kamera wysyła obraz do %1$s, a&#160;ten telefon nie jest teraz w&#160;sieci Wi-Fi.</string>
+    <string name="live_missing_fix">Ustaw w routerze stały adres dla telefonu albo skonfiguruj kamerę ponownie.</string>
+    <string name="live_reconfigure">Skonfiguruj ponownie</string>
+    <string name="live_keep_waiting">Czekaj dalej</string>
+    <string name="live_video_desc">Obraz z kamery %1$s</string>
+    <string name="live_mic_denied">Bez dostępu do mikrofonu kamera Cię nie usłyszy.</string>
+    <string name="live_move_up">W górę</string>
+    <string name="live_move_down">W dół</string>
+    <string name="live_move_left">W lewo</string>
+    <string name="live_move_right">W prawo</string>
 </resources>

@@ -15,6 +15,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.openchinacam.driver.ZiotDriver
 import app.openchinacam.driver.driverFor
+import android.graphics.BitmapFactory
+import android.net.ConnectivityManager
+import androidx.compose.ui.graphics.asImageBitmap
+import app.openchinacam.live.ZiotCameraServer
+import app.openchinacam.platform.AndroidAudioIo
+import app.openchinacam.platform.phoneWifiIpv4
+import app.openchinacam.setup.VENDOR_SERVER
+import app.openchinacam.ui.live.LiveActions
+import app.openchinacam.ui.live.LiveRouteScreen
+import app.openchinacam.ui.live.LiveViewModel
 import app.openchinacam.ui.setup.SetupScreen
 import app.openchinacam.ui.setup.SetupViewModel
 import java.time.Instant
@@ -23,6 +33,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable object CamerasRoute
 @Serializable data class CameraDetailRoute(val uid: String)
+@Serializable data class LiveRoute(val uid: String)
 @Serializable object SetupRoute
 
 @Composable
@@ -31,7 +42,10 @@ fun OccNav(vm: CamerasViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     NavHost(nav, startDestination = CamerasRoute) {
         composable<CamerasRoute> {
-            CamerasScreen(state, onAdd = { nav.navigate(SetupRoute) }, onOpen = { nav.navigate(CameraDetailRoute(it)) }, onUndo = vm::undoRemove)
+            CamerasScreen(state, onAdd = { nav.navigate(SetupRoute) }, onOpen = { uid ->
+                val vendor = state.cameras.firstOrNull { it.uid == uid }?.server == VENDOR_SERVER.toString()
+                nav.navigate(if (vendor) CameraDetailRoute(uid) else LiveRoute(uid))
+            }, onUndo = vm::undoRemove)
         }
         composable<CameraDetailRoute> { entry ->
             val uid = entry.toRoute<CameraDetailRoute>().uid
@@ -44,6 +58,29 @@ fun OccNav(vm: CamerasViewModel) {
                 onRemove = { vm.remove(uid) },
                 onChange = { nav.navigate(SetupRoute) },
             )
+        }
+        composable<LiveRoute> { entry ->
+            val uid = entry.toRoute<LiveRoute>().uid
+            val cam = state.cameras.firstOrNull { it.uid == uid }
+            LaunchedEffect(cam == null, state.loaded) { if (cam == null && state.loaded) nav.popBackStack() }
+            if (cam != null) {
+                val app = LocalContext.current.applicationContext as OccApp
+                val liveVm: LiveViewModel = viewModel(key = "live-$uid") {
+                    LiveViewModel(
+                        cam, ZiotCameraServer(uid),
+                        decode = { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() },
+                        phoneIp = { phoneWifiIpv4(app.getSystemService(ConnectivityManager::class.java)) },
+                        audio = AndroidAudioIo(app), linkScope = app.container.appScope,
+                    )
+                }
+                LiveRouteScreen(
+                    liveVm, cam,
+                    LiveActions(
+                        onBack = { nav.popBackStack() }, onDetails = { nav.navigate(CameraDetailRoute(uid)) },
+                        onRemove = { vm.remove(uid) }, onReconfigure = { nav.navigate(SetupRoute) },
+                    ),
+                )
+            }
         }
         composable<SetupRoute> {
             val c = (LocalContext.current.applicationContext as OccApp).container

@@ -23,6 +23,9 @@ class AppContainer(private val context: Context) {
     val wifiScanner by lazy { WifiScanner(context.applicationContext) }
     val cameraConnector by lazy { CameraApConnector(context.applicationContext.getSystemService(ConnectivityManager::class.java)) }
 
+    /** App lifetime: camera links outlive a screen so their STOP can flush after back-navigation. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     // IO: the DataStore serializer does blocking file I/O.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val cameras = CameraRepository(File(context.filesDir, "cameras.json"), scope)
