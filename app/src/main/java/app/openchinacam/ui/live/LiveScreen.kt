@@ -232,23 +232,27 @@ private fun Video(state: LiveState, cam: CameraRecord, small: Boolean, reveal: R
         Modifier.fillMaxWidth().aspectRatio(4f / 3f).background(VideoBlack).clipToBounds().pointerInput(enabled) {
             if (!enabled) return@pointerInput
             awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
+                val id = awaitFirstDown(requireUnconsumed = false).id
                 var total = Offset.Zero
                 var dir: Dir? = null
-                do {
-                    val ev = awaitPointerEvent()
-                    val ch = ev.changes.firstOrNull() ?: break
-                    if (dir == null) {
-                        total += ch.positionChange()
-                        if (total.getDistance() > slop) {
-                            // map-like: dragging the picture left turns the camera right, dragging up turns it down
-                            dir = if (abs(total.x) > abs(total.y)) (if (total.x < 0) Dir.RIGHT else Dir.LEFT) else (if (total.y < 0) Dir.DOWN else Dir.UP)
-                            onMove(dir)
+                // finally: pointerInput restarts when `enabled` flips mid-drag, so release must not depend on the loop ending.
+                try {
+                    do {
+                        val ev = awaitPointerEvent()
+                        val ch = ev.changes.firstOrNull { it.id == id } ?: break
+                        if (dir == null) {
+                            total += ch.positionChange()
+                            if (total.getDistance() > slop) {
+                                // map-like: dragging the picture left turns the camera right, dragging up turns it down
+                                dir = if (abs(total.x) > abs(total.y)) (if (total.x < 0) Dir.RIGHT else Dir.LEFT) else (if (total.y < 0) Dir.DOWN else Dir.UP)
+                                onMove(dir)
+                            }
                         }
-                    }
-                    if (dir != null) ch.consume()
-                } while (ev.changes.any { it.pressed })
-                if (dir != null) onRelease()
+                        if (dir != null) ch.consume()
+                    } while (ch.pressed)
+                } finally {
+                    if (dir != null) onRelease()
+                }
             }
         },
     ) {
