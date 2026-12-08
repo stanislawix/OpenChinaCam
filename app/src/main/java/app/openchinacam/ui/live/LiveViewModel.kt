@@ -3,6 +3,7 @@ package app.openchinacam.ui.live
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.openchinacam.data.CameraRecord
+import app.openchinacam.data.DEFAULT_TALK_GAIN
 import app.openchinacam.live.CameraLink
 import app.openchinacam.live.LinkEvent
 import app.openchinacam.protocol.ziot.Ziot
@@ -25,7 +26,7 @@ import kotlinx.coroutines.launch
 interface AudioIo {
     fun play(ulaw: ByteArray)
     /** False if the mic could not be opened (permission denied). */
-    fun startMic(onFrame: (alaw: ByteArray, level: Float) -> Unit): Boolean
+    fun startMic(gain: Int, onFrame: (alaw: ByteArray, level: Float) -> Unit): Boolean
     fun stopMic()
     fun release()
 }
@@ -125,7 +126,11 @@ class LiveViewModel(
             }
             is LinkEvent.Audio -> if (_state.value.sound) withContext(work) { audio.play(e.ulaw) }
             is LinkEvent.State -> _state.update {
-                it.copy(night = e.values[Ziot.ID_NIGHT]?.let { v -> v != 0 } ?: it.night, light = e.values[Ziot.ID_LIGHT]?.let { v -> v != 0 } ?: it.light)
+                it.copy(
+                    night = e.values[Ziot.ID_NIGHT]?.let { v -> v != 0 } ?: it.night, light = e.values[Ziot.ID_LIGHT]?.let { v -> v != 0 } ?: it.light,
+                    flip = e.values[Ziot.ID_FLIP]?.let { v -> v != 0 } ?: it.flip,
+                    mirror = e.values[Ziot.ID_MIRROR]?.let { v -> v != 0 } ?: it.mirror,
+                )
             }
             LinkEvent.Disconnected -> lostCamera()
         }
@@ -163,7 +168,16 @@ class LiveViewModel(
 
     fun move(d: Dir) {
         moving = true
-        link.control(when (d) { Dir.UP -> Ziot.OP_UP; Dir.DOWN -> Ziot.OP_DOWN; Dir.LEFT -> Ziot.OP_LEFT; Dir.RIGHT -> Ziot.OP_RIGHT })
+        // Moves follow the picture: the raw picture is upside down, so with flip on (raw shown) up and down swap; mirror swaps left and right.
+        val s = _state.value
+        link.control(
+            when (d) {
+                Dir.UP -> if (s.flip) Ziot.OP_DOWN else Ziot.OP_UP
+                Dir.DOWN -> if (s.flip) Ziot.OP_UP else Ziot.OP_DOWN
+                Dir.LEFT -> if (s.mirror) Ziot.OP_RIGHT else Ziot.OP_LEFT
+                Dir.RIGHT -> if (s.mirror) Ziot.OP_LEFT else Ziot.OP_RIGHT
+            },
+        )
     }
 
     fun release() {
@@ -181,10 +195,20 @@ class LiveViewModel(
         link.control(Ziot.OP_LIGHT, if (on) "1" else "0")
     }
 
+    fun setFlip(on: Boolean) {
+        _state.update { it.copy(flip = on) }
+        link.control(Ziot.OP_FLIP, if (on) "1" else "0")
+    }
+
+    fun setMirror(on: Boolean) {
+        _state.update { it.copy(mirror = on) }
+        link.control(Ziot.OP_MIRROR, if (on) "1" else "0")
+    }
+
     fun setSound(on: Boolean) = _state.update { it.copy(sound = on) }
 
-    fun talkStart() {
-        val ok = audio.startMic { alaw, level ->
+    fun talkStart(gain: Int = DEFAULT_TALK_GAIN) {
+        val ok = audio.startMic(gain) { alaw, level ->
             link.talk(alaw)
             _state.update { it.copy(talkLevel = level) }
         }

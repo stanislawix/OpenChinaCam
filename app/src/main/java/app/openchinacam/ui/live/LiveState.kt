@@ -11,6 +11,10 @@ data class LiveState(
     val frame: ImageBitmap? = null,
     val night: Boolean = false,
     val light: Boolean = false,
+    /** The camera's stored "vertical flip" (id 06). Off: the raw sensor picture is upside down, so it is shown mirrored top-to-bottom. */
+    val flip: Boolean = false,
+    /** The camera's stored "horizontal flip" (id 07): picture shown mirrored left-to-right. */
+    val mirror: Boolean = false,
     val sound: Boolean = true,
     val talking: Boolean = false,
     val talkLevel: Float = 0f,

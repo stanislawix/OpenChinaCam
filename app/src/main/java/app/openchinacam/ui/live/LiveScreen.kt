@@ -34,6 +34,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -108,6 +109,9 @@ class LiveActions(
     val onSound: (Boolean) -> Unit = {},
     val onNight: (Boolean) -> Unit = {},
     val onLight: (Boolean) -> Unit = {},
+    val onFlip: (Boolean) -> Unit = {},
+    val onMirror: (Boolean) -> Unit = {},
+    val onTalkGain: (Int) -> Unit = {},
     val onTalkPress: () -> Unit = {},
     val onTalkRelease: () -> Unit = {},
     val onReconfigure: () -> Unit = {},
@@ -129,9 +133,11 @@ fun LiveScreen(state: LiveState, cam: CameraRecord, a: LiveActions, small: Boole
     val reveal = rememberReveal(live, revealT)
     val revealing = reveal.t < 1f || reveal.lamp > 0f
     val enabled = live && !revealing
+    var settings by remember { mutableStateOf(false) }
+    if (settings) LiveSettingsSheet(state, cam.talkGain, a, onDismiss = { settings = false })
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(cam.name, showMark = live && !revealing, a)
+            TopBar(cam.name, showMark = live && !revealing, onSettings = { settings = true }, a)
             if (state.phase == LivePhase.NOT_REPORTING) Problem(state, cam.server, small, a) else {
                 Video(state, cam, small, reveal, a)
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -153,7 +159,7 @@ fun LiveScreen(state: LiveState, cam: CameraRecord, a: LiveActions, small: Boole
 }
 
 @Composable
-private fun TopBar(title: String, showMark: Boolean, a: LiveActions) {
+private fun TopBar(title: String, showMark: Boolean, onSettings: () -> Unit, a: LiveActions) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(a.onBack, Modifier.size(48.dp)) { Icon(painterResource(R.drawable.sym_arrow_back), stringResource(R.string.back)) }
@@ -166,6 +172,11 @@ private fun TopBar(title: String, showMark: Boolean, a: LiveActions) {
                     text = { Text(stringResource(R.string.live_details)) },
                     leadingIcon = { Icon(painterResource(R.drawable.sym_info), null) },
                     onClick = { menu = false; a.onDetails() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.live_settings)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.sym_tune), null) },
+                    onClick = { menu = false; onSettings() },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.remove_from_list)) },
@@ -259,7 +270,7 @@ private fun Video(state: LiveState, cam: CameraRecord, small: Boolean, reveal: R
         if (live) {
             val frame = state.frame
             if (frame != null) Image(
-                frame, stringResource(R.string.live_video_desc, cam.name), Modifier.fillMaxSize().revealClip(reveal.t),
+                frame, stringResource(R.string.live_video_desc, cam.name), Modifier.fillMaxSize().revealClip(reveal.t).graphicsLayer { if (!state.flip) scaleY = -1f; if (state.mirror) scaleX = -1f },
                 contentScale = ContentScale.Crop, colorFilter = if (state.night) NightFilter else null,
             )
             if (reveal.lamp > 0f) OccTheme(dark = true) {
@@ -403,9 +414,9 @@ fun LiveRouteScreen(vm: LiveViewModel, cam: CameraRecord, a: LiveActions) {
     LaunchedEffect(denied) { if (denied) { denied = false; snack.showSnackbar(deniedMsg) } }
     val live = LiveActions(
         onBack = a.onBack, onDetails = a.onDetails, onRemove = a.onRemove, onMove = vm::move, onRelease = vm::release,
-        onSound = vm::setSound, onNight = vm::setNight, onLight = vm::setLight,
+        onSound = vm::setSound, onNight = vm::setNight, onLight = vm::setLight, onFlip = vm::setFlip, onMirror = vm::setMirror, onTalkGain = a.onTalkGain,
         onTalkPress = {
-            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.talkStart()
+            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.talkStart(cam.talkGain)
             else ask.launch(Manifest.permission.RECORD_AUDIO)
         },
         onTalkRelease = vm::talkStop, onReconfigure = a.onReconfigure, onKeepWaiting = vm::keepWaiting,

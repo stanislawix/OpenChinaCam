@@ -79,6 +79,7 @@ fun OccNav(vm: CamerasViewModel) {
                     LiveActions(
                         onBack = { nav.popBackStack() }, onDetails = { nav.navigate(CameraDetailRoute(uid)) },
                         onRemove = { vm.remove(uid) }, onReconfigure = { nav.navigate(SetupRoute) },
+                        onTalkGain = { vm.setTalkGain(uid, it) },
                     ),
                 )
             }

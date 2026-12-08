@@ -57,7 +57,8 @@ private class FakeAudio(var micOk: Boolean = true) : AudioIo {
     var onFrame: ((ByteArray, Float) -> Unit)? = null
     var micStopped = 0
     override fun play(ulaw: ByteArray) { played += ulaw }
-    override fun startMic(onFrame: (ByteArray, Float) -> Unit): Boolean { this.onFrame = onFrame; return micOk }
+    var gain = 0
+    override fun startMic(gain: Int, onFrame: (ByteArray, Float) -> Unit): Boolean { this.gain = gain; this.onFrame = onFrame; return micOk }
     override fun stopMic() { micStopped++ }
     override fun release() {}
 }
@@ -135,6 +136,20 @@ class LiveViewModelTest {
         v.onStop()
     }
 
+    @Test fun flipFromCameraStateSwapsTilt() = runTest(dispatcher) {
+        val v = vm(); v.onStart(); runCurrent()
+        v.send(LinkEvent.State(mapOf(6 to 1))); assertTrue(v.state.value.flip)
+        v.move(Dir.UP); v.move(Dir.DOWN)
+        v.setFlip(false)
+        assertFalse(v.state.value.flip)
+        v.move(Dir.UP)
+        assertEquals(listOf("start", "c0f", "c0e", "c08:0", "c0e"), link.log)
+        v.send(LinkEvent.State(mapOf(7 to 1))); assertTrue(v.state.value.mirror)
+        v.move(Dir.LEFT); v.setMirror(false); v.move(Dir.LEFT)
+        assertEquals(listOf("c11", "c09:0", "c10"), link.log.takeLast(3))
+        v.onStop()
+    }
+
     @Test fun soundOffMutesAudio() = runTest(dispatcher) {
         val v = vm(); v.onStart(); runCurrent()
         v.send(LinkEvent.Audio(byteArrayOf(1))); assertEquals(1, audio.played.size)
@@ -151,8 +166,8 @@ class LiveViewModelTest {
     }
 
     @Test fun talkSendsFramesAndStops() = runTest(dispatcher) {
-        val v = vm(); v.talkStart()
-        assertTrue(v.state.value.talking)
+        val v = vm(); v.talkStart(10)
+        assertTrue(v.state.value.talking); assertEquals(10, audio.gain)
         audio.onFrame!!(byteArrayOf(1), 0.5f)
         assertTrue("talk" in link.log); assertEquals(0.5f, v.state.value.talkLevel)
         v.talkStop(); assertFalse(v.state.value.talking); assertEquals(1, audio.micStopped)

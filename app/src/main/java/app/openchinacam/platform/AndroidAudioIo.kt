@@ -12,9 +12,15 @@ import android.media.MediaRecorder
 import app.openchinacam.media.G711
 import app.openchinacam.ui.live.AudioIo
 import kotlin.math.sqrt
+import kotlin.math.tanh
 
 private const val RATE = 8000
 private const val FRAME = 320
+/** The camera speaker is quiet: amplify by [gain], saturating softly (tanh) instead of clipping. */
+internal fun boostVoice(pcm: ShortArray, gain: Int) {
+    if (gain <= 1) return
+    for (i in pcm.indices) pcm[i] = (32767 * tanh(gain * pcm[i] / 32768.0)).toInt().toShort()
+}
 
 /** Single-use: after [release] every call is a no-op (startMic returns false). */
 class AndroidAudioIo(private val context: Context) : AudioIo {
@@ -49,7 +55,7 @@ class AndroidAudioIo(private val context: Context) : AudioIo {
 
     @SuppressLint("MissingPermission")
     @Synchronized
-    override fun startMic(onFrame: (alaw: ByteArray, level: Float) -> Unit): Boolean {
+    override fun startMic(gain: Int, onFrame: (alaw: ByteArray, level: Float) -> Unit): Boolean {
         if (released) return false
         if (running) return true
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return false
@@ -71,6 +77,7 @@ class AndroidAudioIo(private val context: Context) : AudioIo {
                     n += r
                 }
                 if (!running) return@Thread
+                boostVoice(pcm, gain)
                 var sum = 0.0
                 for (s in pcm) sum += s.toDouble() * s
                 try {

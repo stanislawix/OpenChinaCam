@@ -74,9 +74,14 @@ object Ziot {
     const val OP_PTZ_STOP = 0x12
     const val OP_NIGHT = 0x07
     const val OP_LIGHT = 0x15
+    /** Camera only stores it (state id 06); the client flips the picture. */
+    const val OP_FLIP = 0x08
+    const val OP_MIRROR = 0x09
     const val OP_QUALITY = 0x16
     const val ID_NIGHT = 5
     const val ID_LIGHT = 8
+    const val ID_FLIP = 6
+    const val ID_MIRROR = 7
     const val ID_STREAM = 3
 
     private fun u16(v: Int) = byteArrayOf((v shr 8).toByte(), v.toByte())

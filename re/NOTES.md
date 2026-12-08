@@ -106,3 +106,9 @@ Pełne zestawienie: **PROTOCOL.md**. Uwaga: zły format arg (bez pola długości
 
 ## Pełny cykl bez chińskiej aplikacji (12:27) — DZIAŁA
 Reset → laptop na ZIOTA_ → `tools/setwifi.py --ssid OCC-lab --server 10.42.0.1:8882 --iface wlo1` (hasło ze stdin) → kamera w OCC-lab po 6 s, rejestracja bezpośrednio u nas, strumień + sterowanie OK. Adres IP w polu serwera działa.
+
+## Podgląd na żywo w aplikacji, test na W12 (2026-12-08) — DZIAŁA
+Telefon jako serwer kamery (opcja „Ten telefon”), bez laptopa w ścieżce danych i bez chmury: obraz ~9 kl/s, PTZ (przyciski i przesuwanie), Noc, Światło, dźwięk z kamery, mówienie, obrót telefonu, wyjście i powrót, utrata zasilania → „Kamera się nie zgłasza” po 20 s → „Czekaj dalej” → obraz wraca.
+- **Hotspot laptopa (mt7921e) nie przekazuje ramek między klientami**: kamera wysyłała 132× ARP „kto ma 10.42.0.136” bez odpowiedzi, telefon nie pingował kamery. Na zwykłym routerze tego nie ma. Obejście w labie (do restartu): `sysctl net.ipv4.ip_forward=1 net.ipv4.conf.wlo1.proxy_arp=1 net.ipv4.conf.wlo1.proxy_arp_pvlan=1 net.ipv4.conf.{wlo1,all}.send_redirects=0`.
+- **Surowy obraz jest odbity w pionie** względem silnika PTZ: chińska aplikacja odwraca go po stronie klienta, a op 08/09 tylko zapamiętują flagę (id 06/07). Aplikacja: przy id 06 = 0 pokazuje obraz odbity w pionie; włączony flip pokazuje surowy obraz i zamienia góra/dół; id 07 odbija w poziomie i zamienia lewo/prawo.
+- **Głośnik kamery jest cichy**: mowa z telefonu ×6 (tanh) domyślnie, do wyboru na kamerę: Bez/Małe/Średnie/Duże = ×1/×3/×6/×10.

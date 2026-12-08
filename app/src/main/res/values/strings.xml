@@ -127,6 +127,17 @@
     <string name="save_failed">Nie udało się zapisać kamery. Spróbuj ponownie.</string>
 
     <string name="live_details">Szczegóły</string>
+    <string name="live_settings">Obraz i dźwięk</string>
+    <string name="live_flip">Odwróć w pionie</string>
+    <string name="live_mirror">Odwróć w poziomie</string>
+    <string name="live_talk_gain">Wzmocnienie mikrofonu</string>
+    <string name="live_talk_gain_sub">Jak głośno słychać Cię w głośniku kamery.</string>
+    <string-array name="live_talk_gains">
+        <item>Bez</item>
+        <item>Małe</item>
+        <item>Średnie</item>
+        <item>Duże</item>
+    </string-array>
     <string name="live_pill">Na żywo · %1$d kl/s</string>
     <string name="live_pill_night">Na żywo · noc</string>
     <string name="live_pill_small">%1$d kl/s</string>

@@ -48,6 +48,10 @@ class CamerasViewModel(private val repo: CameraRepository, defaultServer: Flow<S
         }
     }
 
+    fun setTalkGain(uid: String, gain: Int) {
+        viewModelScope.launch { repo.update(uid) { it.copy(talkGain = gain) } }
+    }
+
     fun undoRemove() {
         val r = lastRemoved.value ?: return
         expiry?.cancel()
