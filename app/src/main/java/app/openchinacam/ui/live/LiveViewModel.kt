@@ -1,0 +1,165 @@
+package app.openchinacam.ui.live
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.openchinacam.data.CameraRecord
+import app.openchinacam.live.CameraLink
+import app.openchinacam.live.LinkEvent
+import app.openchinacam.protocol.ziot.Ziot
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+interface AudioIo {
+    fun play(ulaw: ByteArray)
+    /** False if the mic could not be opened (permission denied). */
+    fun startMic(onFrame: (alaw: ByteArray, level: Float) -> Unit): Boolean
+    fun stopMic()
+    fun release()
+}
+
+class LiveViewModel(
+    cam: CameraRecord,
+    private val link: CameraLink,
+    private val decode: (ByteArray) -> androidx.compose.ui.graphics.ImageBitmap?,
+    private val phoneIp: () -> String?,
+    private val audio: AudioIo,
+    private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
+) : ViewModel() {
+    private val _state = MutableStateFlow(LiveState(cameraServer = cam.server))
+    val state: StateFlow<LiveState> = _state
+
+    private val _micDenied = Channel<Unit>(Channel.BUFFERED)
+    val micDenied: Flow<Unit> = _micDenied.receiveAsFlow()
+
+    private var collector: Job? = null
+    private var notReportingTimer: Job? = null
+    private var silenceTimer: Job? = null
+    private var fpsTicker: Job? = null
+    private var registered = false
+    private var moving = false
+    private val frameTimes = ArrayDeque<Long>()
+
+    /** Safe to call on every foreground transition. */
+    fun onStart() {
+        onStop0()
+        registered = false
+        _state.update { it.copy(phase = LivePhase.WAITING, phoneIp = null) }
+        // Subscribe before start(): Registered is not replayed.
+        collector = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { link.events.collect(::onEvent) }
+        link.start(viewModelScope)
+        armNotReporting()
+        fpsTicker = viewModelScope.launch { while (true) { delay(1000); updateFps() } }
+    }
+
+    fun onStop() {
+        onStop0()
+        if (moving) release()
+        talkStop()
+        viewModelScope.launch { link.stop() }
+    }
+
+    private fun onStop0() {
+        collector?.cancel(); notReportingTimer?.cancel(); silenceTimer?.cancel(); fpsTicker?.cancel()
+    }
+
+    override fun onCleared() { audio.release() }
+
+    private fun onEvent(e: LinkEvent) {
+        when (e) {
+            is LinkEvent.Registered -> {
+                registered = true
+                notReportingTimer?.cancel()
+                _state.update { if (it.phase == LivePhase.NOT_REPORTING) it.copy(phase = LivePhase.WAITING, phoneIp = null) else it }
+            }
+            is LinkEvent.Frame -> {
+                val bmp = decode(e.jpeg) ?: return
+                notReportingTimer?.cancel()
+                frameTimes.addLast(nowMs())
+                _state.update { it.copy(phase = LivePhase.LIVE, frame = bmp, phoneIp = null) }
+                updateFps()
+                silenceTimer?.cancel()
+                silenceTimer = viewModelScope.launch {
+                    delay(FRAME_TIMEOUT_MS)
+                    _state.update { it.copy(phase = LivePhase.WAITING, fps = 0) }
+                }
+            }
+            is LinkEvent.Audio -> if (_state.value.sound) audio.play(e.ulaw)
+            is LinkEvent.State -> _state.update {
+                it.copy(night = e.values[Ziot.ID_NIGHT]?.let { v -> v != 0 } ?: it.night, light = e.values[Ziot.ID_LIGHT]?.let { v -> v != 0 } ?: it.light)
+            }
+            LinkEvent.Disconnected -> Unit // the 5 s frame timeout covers it
+        }
+    }
+
+    private fun updateFps() {
+        val cutoff = nowMs() - FPS_WINDOW_MS
+        while (frameTimes.isNotEmpty() && frameTimes.first() <= cutoff) frameTimes.removeFirst()
+        val fps = Math.round(frameTimes.size / 2.0).toInt()
+        _state.update { if (it.fps == fps) it else it.copy(fps = fps) }
+    }
+
+    private fun armNotReporting() {
+        notReportingTimer?.cancel()
+        if (registered) return
+        notReportingTimer = viewModelScope.launch {
+            delay(NOT_REPORTING_MS)
+            _state.update { it.copy(phase = LivePhase.NOT_REPORTING, phoneIp = phoneIp()) }
+        }
+    }
+
+    fun keepWaiting() {
+        _state.update { it.copy(phase = LivePhase.WAITING, phoneIp = null) }
+        armNotReporting()
+    }
+
+    fun move(d: Dir) {
+        moving = true
+        link.control(when (d) { Dir.UP -> Ziot.OP_UP; Dir.DOWN -> Ziot.OP_DOWN; Dir.LEFT -> Ziot.OP_LEFT; Dir.RIGHT -> Ziot.OP_RIGHT })
+    }
+
+    fun release() {
+        moving = false
+        link.control(Ziot.OP_PTZ_STOP)
+    }
+
+    fun setNight(on: Boolean) {
+        _state.update { it.copy(night = on) }
+        link.control(Ziot.OP_NIGHT, if (on) "1" else "0")
+    }
+
+    fun setLight(on: Boolean) {
+        _state.update { it.copy(light = on) }
+        link.control(Ziot.OP_LIGHT, if (on) "1" else "0")
+    }
+
+    fun setSound(on: Boolean) = _state.update { it.copy(sound = on) }
+
+    fun talkStart() {
+        val ok = audio.startMic { alaw, level ->
+            link.talk(alaw)
+            _state.update { it.copy(talkLevel = level) }
+        }
+        _state.update { it.copy(talking = ok, talkLevel = 0f) }
+        if (!ok) _micDenied.trySend(Unit)
+    }
+
+    fun talkStop() {
+        if (!_state.value.talking) return
+        audio.stopMic()
+        _state.update { it.copy(talking = false, talkLevel = 0f) }
+    }
+
+    private companion object {
+        const val FRAME_TIMEOUT_MS = 5_000L
+        const val NOT_REPORTING_MS = 20_000L
+        const val FPS_WINDOW_MS = 2_000L
+    }
+}
