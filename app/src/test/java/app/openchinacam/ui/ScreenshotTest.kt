@@ -144,12 +144,13 @@ class ScreenshotTest {
         c.drawRect(220f, 160f, 420f, 400f, android.graphics.Paint().apply { color = 0xFFE9DCC4.toInt() })
     }.asImageBitmap()
     private val liveSt = LiveState(LivePhase.LIVE, frame, fps = 8, cameraServer = "192.168.0.23:8882", phoneIp = null)
-    private fun live(st: LiveState, small: Boolean, reveal: Float? = null): @Composable () -> Unit = { LiveScreen(st, korytarz, LiveActions(), small, reveal) }
+    private fun live(st: LiveState, small: Boolean, reveal: Float? = null, cam: CameraRecord = korytarz): @Composable () -> Unit = { LiveScreen(st, cam, LiveActions(), small, reveal) }
+    private val designServer = korytarz.copy(server = "192.168.0.23:8882") // screen 11 shows cam.server; the design uses .23
     @Test @Config(qualifiers = BIG) fun live09Big() = shot("live-09-big", true, live(liveSt.copy(sound = true), false), 32)
     @Test @Config(qualifiers = BIG) fun live09aBig() = shot("live-09a-big", true, live(liveSt, false, 0.5f), 32)
     @Test @Config(qualifiers = BIG) fun live10Big() = shot("live-10-big", true, live(LiveState(), false), 32)
     @Test @Config(qualifiers = BIG) fun live11Big() = shot(
-        "live-11-big", true, live(LiveState(LivePhase.NOT_REPORTING, cameraServer = "192.168.0.23:8882", phoneIp = "192.168.0.31"), false), 32,
+        "live-11-big", true, live(LiveState(LivePhase.NOT_REPORTING, phoneIp = "192.168.0.31"), false, cam = designServer), 32,
     )
     @Test @Config(qualifiers = BIG) fun live12Big() =
         shot("live-12-big", true, live(liveSt.copy(night = true, talking = true, talkLevel = 0.6f), false), 32)
@@ -158,7 +159,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun live09aSmall() = shot("live-09a-small", true, live(liveSt, true, 0.5f), 32)
     @Test @Config(qualifiers = SMALL) fun live10Small() = shot("live-10-small", true, live(LiveState(), true), 32)
     @Test @Config(qualifiers = SMALL) fun live11Small() = shot(
-        "live-11-small", true, live(LiveState(LivePhase.NOT_REPORTING, cameraServer = "192.168.0.23:8882", phoneIp = "192.168.0.31"), true), 32,
+        "live-11-small", true, live(LiveState(LivePhase.NOT_REPORTING, phoneIp = "192.168.0.31"), true, cam = designServer), 32,
     )
     @Test @Config(qualifiers = SMALL) fun live12Small() =
         shot("live-12-small", true, live(liveSt.copy(night = true, talking = true, talkLevel = 0.6f), true), 32)

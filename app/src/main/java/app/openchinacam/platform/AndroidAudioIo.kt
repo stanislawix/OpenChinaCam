@@ -19,28 +19,32 @@ private const val FRAME = 320
 /** Single-use: after [release] every call is a no-op (startMic returns false). */
 class AndroidAudioIo(private val context: Context) : AudioIo {
     private var track: AudioTrack? = null
-    private var pcmBuf = ShortArray(0)
     private var record: AudioRecord? = null
     private var reader: Thread? = null
     @Volatile private var running = false
     private var released = false
 
-    @Synchronized
     override fun play(ulaw: ByteArray) {
-        if (released) return
-        val t = track ?: AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
-            .setAudioFormat(
-                AudioFormat.Builder().setSampleRate(RATE)
-                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build(),
-            )
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT), 4096))
-            .build().also { it.play(); track = it }
-        if (pcmBuf.size < ulaw.size) pcmBuf = ShortArray(ulaw.size)
-        for (i in ulaw.indices) pcmBuf[i] = G711.ulawToPcm(ulaw[i].toInt() and 0xFF)
-        t.write(pcmBuf, 0, ulaw.size)
+        var first = false
+        val t = synchronized(this) {
+            if (released) return
+            track ?: AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+                .setAudioFormat(
+                    AudioFormat.Builder().setSampleRate(RATE)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build(),
+                )
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT), 4096))
+                .build().also { track = it; first = true }
+        }
+        val pcm = ShortArray(ulaw.size) { G711.ulawToPcm(ulaw[it].toInt() and 0xFF) }
+        // Outside the lock and non-blocking: a full buffer drops audio instead of stalling the event collector (and the picture).
+        try {
+            t.write(pcm, 0, pcm.size, AudioTrack.WRITE_NON_BLOCKING)
+            if (first) t.play()
+        } catch (_: IllegalStateException) {} // released concurrently
     }
 
     @SuppressLint("MissingPermission")

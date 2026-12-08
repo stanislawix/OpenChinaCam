@@ -120,13 +120,14 @@ class LiveViewModel(
                 silenceTimer = viewModelScope.launch {
                     delay(FRAME_TIMEOUT_MS)
                     _state.update { it.copy(phase = LivePhase.WAITING, fps = 0) }
+                    lostCamera()
                 }
             }
             is LinkEvent.Audio -> if (_state.value.sound) withContext(work) { audio.play(e.ulaw) }
             is LinkEvent.State -> _state.update {
                 it.copy(night = e.values[Ziot.ID_NIGHT]?.let { v -> v != 0 } ?: it.night, light = e.values[Ziot.ID_LIGHT]?.let { v -> v != 0 } ?: it.light)
             }
-            LinkEvent.Disconnected -> Unit // the 5 s frame timeout covers it
+            LinkEvent.Disconnected -> lostCamera()
         }
     }
 
@@ -138,6 +139,12 @@ class LiveViewModel(
         }
         val fps = Math.round(n / 2.0).toInt()
         _state.update { if (it.fps == fps) it else it.copy(fps = fps) }
+    }
+
+    /** Camera went quiet or dropped: it must register again, so the 20 s "not reporting" timer applies again. */
+    private fun lostCamera() {
+        registered = false
+        armNotReporting()
     }
 
     private fun armNotReporting() {

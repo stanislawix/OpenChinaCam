@@ -17,6 +17,7 @@ import app.openchinacam.driver.ZiotDriver
 import app.openchinacam.driver.driverFor
 import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import app.openchinacam.live.ZiotCameraServer
 import app.openchinacam.platform.AndroidAudioIo
@@ -68,7 +69,7 @@ fun OccNav(vm: CamerasViewModel) {
                 val liveVm: LiveViewModel = viewModel(key = "live-$uid") {
                     LiveViewModel(
                         cam, ZiotCameraServer(uid),
-                        decode = { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() },
+                        decode = ::decodeCameraJpeg,
                         phoneIp = { phoneWifiIpv4(app.getSystemService(ConnectivityManager::class.java)) },
                         audio = AndroidAudioIo(app), linkScope = app.container.appScope,
                     )
@@ -98,4 +99,12 @@ fun OccNav(vm: CamerasViewModel) {
             SetupScreen(vm, onExit = { nav.popBackStack() })
         }
     }
+}
+
+/** The camera sends 640x480; the LAN is untrusted, so a huge declared size is refused before any pixels are allocated. */
+private fun decodeCameraJpeg(b: ByteArray): ImageBitmap? {
+    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(b, 0, b.size, o)
+    if (o.outWidth !in 1..1920 || o.outHeight !in 1..1080) return null
+    return BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap()
 }

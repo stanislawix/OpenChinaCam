@@ -132,7 +132,7 @@ fun LiveScreen(state: LiveState, cam: CameraRecord, a: LiveActions, small: Boole
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             TopBar(cam.name, showMark = live && !revealing, a)
-            if (state.phase == LivePhase.NOT_REPORTING) Problem(state, small, a) else {
+            if (state.phase == LivePhase.NOT_REPORTING) Problem(state, cam.server, small, a) else {
                 Video(state, cam, small, reveal, a)
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (!small) {
@@ -335,7 +335,7 @@ private fun LevelBar(level: Float) {
 
 /** Frame 11. Small phones drop the video area and put a 56dp lamp beside the title. */
 @Composable
-private fun Problem(state: LiveState, small: Boolean, a: LiveActions) {
+private fun Problem(state: LiveState, server: String, small: Boolean, a: LiveActions) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
         if (!small) Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f).background(VideoBlack), contentAlignment = Alignment.Center) {
@@ -357,7 +357,6 @@ private fun Problem(state: LiveState, small: Boolean, a: LiveActions) {
             val ink = SpanStyle(color = scheme.onSurface, fontWeight = FontWeight.Medium)
             val ip = state.phoneIp
             val body = buildAnnotatedString {
-                val server = state.cameraServer
                 val text = if (ip != null) stringResource(R.string.live_missing_body, "\u0001", "\u0002") else stringResource(R.string.live_missing_body_no_wifi, "\u0001")
                 var i = 0
                 while (i < text.length) {

@@ -202,6 +202,24 @@ class LiveViewModelTest {
         assertEquals(1, audio.micStopped)
     }
 
+    @Test fun cameraLostMidViewReportsNotReporting() = runTest(dispatcher) {
+        val v = vm(); v.onStart(); runCurrent()
+        v.send(LinkEvent.Registered("u")); v.send(frame())
+        ms(5_000); assertEquals(LivePhase.WAITING, v.state.value.phase)
+        ms(19_999); assertEquals(LivePhase.WAITING, v.state.value.phase)
+        ms(1); assertEquals(LivePhase.NOT_REPORTING, v.state.value.phase)
+        v.onStop()
+    }
+
+    @Test fun disconnectedReportsNotReportingAfter20s() = runTest(dispatcher) {
+        val v = vm(); v.onStart(); runCurrent()
+        v.send(LinkEvent.Registered("u"))
+        v.send(LinkEvent.Disconnected)
+        ms(19_999); assertEquals(LivePhase.WAITING, v.state.value.phase)
+        ms(1); assertEquals(LivePhase.NOT_REPORTING, v.state.value.phase)
+        v.onStop()
+    }
+
     @Test fun registeredLeavesNotReporting() = runTest(dispatcher) {
         val v = vm(); v.onStart(); runCurrent()
         ms(20_000); assertEquals(LivePhase.NOT_REPORTING, v.state.value.phase)
