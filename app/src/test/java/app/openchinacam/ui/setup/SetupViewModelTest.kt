@@ -173,6 +173,31 @@ class SetupViewModelTest {
         assertNull(defaultSet)
     }
 
+    @Test fun phoneBeatsExistingDefault() {
+        ip = "192.168.0.23"
+        results(ziot, home); val vm = vm(); vm.toServer()
+        assertEquals(ServerChoice.PHONE, vm.state.value.serverChoice)
+    }
+
+    @Test fun sendUsesFreshPhoneIp() {
+        ip = "192.168.0.23"
+        results(ziot, home); val vm = vm(); vm.toServer()
+        ip = "10.0.0.7"; vm.next(); vm.save()
+        assertEquals(ServerAddress("10.0.0.7", 8882), driver.request?.server)
+        assertEquals("10.0.0.7:8882", saved.single().server)
+    }
+
+    @Test fun sendWithoutPhoneIpStaysOnServer() {
+        ip = "192.168.0.23"
+        results(ziot, home); val vm = vm(); vm.toServer()
+        ip = null; vm.next()
+        assertEquals(Step.SERVER, vm.state.value.step)
+        assertNull(driver.request)
+        assertEquals(0, net.released)
+        assertNull(vm.state.value.phoneIp)
+        assertEquals(ServerChoice.MINE, vm.state.value.serverChoice)
+    }
+
     @Test fun noPhoneIpIgnoresPhoneChoice() {
         results(ziot, home); val vm = vm(); vm.toServer()
         assertEquals(ServerChoice.MINE, vm.state.value.serverChoice)
