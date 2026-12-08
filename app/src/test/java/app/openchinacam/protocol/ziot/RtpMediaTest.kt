@@ -2,6 +2,7 @@ package app.openchinacam.protocol.ziot
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RtpMediaTest {
@@ -78,11 +79,19 @@ class RtpMediaTest {
         assertNull(RtpAssembler().push(p, p.size))
     }
 
-    @Test fun oversizeDropped() {
+    // valid JFIF start (FF D8 + qtable header on first fragment), 1000-byte fragments, marker on last
+    private fun pushBig(total: Int): RtpOut? {
         val a = RtpAssembler()
-        var off = 0
-        repeat(300) { a.push(frag(off, ByteArray(1000), ts = 5), 8 + 12 + 1000); off += 1000 }
-        val p = frag(off, ByteArray(10), ts = 5, marker = true)
-        assertNull(a.push(p, p.size))
+        val data = ByteArray(total).also { it[0] = 0xFF.toByte(); it[1] = 0xD8.toByte() }
+        var out: RtpOut? = null
+        for (off in 0 until total step 1000) {
+            val p = frag(off, data.copyOfRange(off, minOf(off + 1000, total)), first = off == 0, ts = 5, marker = off + 1000 >= total)
+            out = a.push(p, p.size)
+        }
+        return out
     }
+
+    @Test fun underCapDecodes() = assertTrue(pushBig(200 * 1024) is RtpOut.Jpeg)
+
+    @Test fun oversizeDropped() = assertNull(pushBig(300 * 1024))
 }
