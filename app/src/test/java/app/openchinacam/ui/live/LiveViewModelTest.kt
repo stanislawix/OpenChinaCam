@@ -1,6 +1,9 @@
 package app.openchinacam.ui.live
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import app.openchinacam.data.CameraRecord
 import app.openchinacam.driver.CameraFamily
 import app.openchinacam.driver.CameraShape
@@ -10,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -34,8 +38,16 @@ private class FakeLink : CameraLink {
     override val events = flow
     val log = mutableListOf<String>()
     var subscribedAtStart = false
-    override fun start(scope: CoroutineScope) { subscribedAtStart = flow.subscriptionCount.value > 0; log += "start" }
-    override suspend fun stop() { log += "stop" }
+    var running = false
+    var failStarts = 0
+    var stopDelay = 0L
+    override fun start(scope: CoroutineScope) {
+        if (failStarts > 0) { failStarts--; throw IllegalStateException("bind") }
+        check(!running) { "already started" }
+        running = true
+        subscribedAtStart = flow.subscriptionCount.value > 0; log += "start"
+    }
+    override suspend fun stop() { delay(stopDelay); running = false; log += "stop" }
     override fun control(op: Int, arg: String) { log += "c%02x%s".format(op, if (arg.isEmpty()) "" else ":$arg") }
     override fun talk(alaw: ByteArray) { log += "talk" }
 }
@@ -65,7 +77,7 @@ class LiveViewModelTest {
     @Before fun setUp() { Dispatchers.setMain(dispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
 
-    private fun vm() = LiveViewModel(cam, link, { bmp }, { ip }, audio, { dispatcher.scheduler.currentTime })
+    private fun vm() = LiveViewModel(cam, link, { bmp }, { ip }, audio, CoroutineScope(dispatcher), dispatcher, { dispatcher.scheduler.currentTime })
     private fun TestScope.ms(t: Long) { advanceTimeBy(t); runCurrent() }
     private suspend fun LiveViewModel.send(e: LinkEvent) { link.flow.emit(e); dispatcher.scheduler.runCurrent() }
     private fun frame() = LinkEvent.Frame(byteArrayOf(1))
@@ -150,6 +162,58 @@ class LiveViewModelTest {
         val v = vm(); v.onStart(); runCurrent()
         repeat(16) { v.send(frame()); ms(120) }
         assertEquals(8, v.state.value.fps)
+        v.onStop()
+    }
+
+    @Test fun clearingRightAfterStopStillStopsLink() = runTest(dispatcher) {
+        val store = ViewModelStore()
+        @Suppress("UNCHECKED_CAST")
+        val v = ViewModelProvider(store, object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = vm() as T
+        })[LiveViewModel::class.java]
+        v.onStart(); runCurrent()
+        v.onStop(); store.clear(); runCurrent()
+        assertTrue("stop" in link.log)
+    }
+
+    @Test fun startWaitsForSlowStop() = runTest(dispatcher) {
+        link.stopDelay = 1000
+        val v = vm(); v.onStart(); runCurrent()
+        v.onStop(); runCurrent()
+        v.onStart(); runCurrent()
+        assertEquals(listOf("start"), link.log)
+        ms(1000)
+        assertEquals(listOf("start", "stop", "start"), link.log)
+        v.onStop()
+    }
+
+    @Test fun startFailureIsRetriedAfter1s() = runTest(dispatcher) {
+        link.failStarts = 1
+        val v = vm(); v.onStart(); runCurrent()
+        assertTrue("start" !in link.log)
+        ms(1000)
+        assertEquals(listOf("start"), link.log)
+        v.onStop()
+    }
+
+    @Test fun stopWhileTalkingStopsMic() = runTest(dispatcher) {
+        val v = vm(); v.onStart(); runCurrent()
+        v.talkStart(); v.onStop()
+        assertEquals(1, audio.micStopped)
+    }
+
+    @Test fun registeredLeavesNotReporting() = runTest(dispatcher) {
+        val v = vm(); v.onStart(); runCurrent()
+        ms(20_000); assertEquals(LivePhase.NOT_REPORTING, v.state.value.phase)
+        v.send(LinkEvent.Registered("u")); assertEquals(LivePhase.WAITING, v.state.value.phase)
+        v.onStop()
+    }
+
+    @Test fun fpsDecaysToZero() = runTest(dispatcher) {
+        val v = vm(); v.onStart(); runCurrent()
+        repeat(16) { v.send(frame()); ms(120) }
+        assertEquals(8, v.state.value.fps)
+        ms(3_000); assertEquals(0, v.state.value.fps)
         v.onStop()
     }
 }

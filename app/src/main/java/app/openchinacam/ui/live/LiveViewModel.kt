@@ -6,7 +6,12 @@ import app.openchinacam.data.CameraRecord
 import app.openchinacam.live.CameraLink
 import app.openchinacam.live.LinkEvent
 import app.openchinacam.protocol.ziot.Ziot
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -31,6 +36,9 @@ class LiveViewModel(
     private val decode: (ByteArray) -> androidx.compose.ui.graphics.ImageBitmap?,
     private val phoneIp: () -> String?,
     private val audio: AudioIo,
+    /** App-level scope: the link outlives this VM so the camera STOP can flush after back-navigation. */
+    private val linkScope: CoroutineScope,
+    private val work: CoroutineDispatcher = Dispatchers.Default,
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : ViewModel() {
     private val _state = MutableStateFlow(LiveState(cameraServer = cam.server))
@@ -39,7 +47,9 @@ class LiveViewModel(
     private val _micDenied = Channel<Unit>(Channel.BUFFERED)
     val micDenied: Flow<Unit> = _micDenied.receiveAsFlow()
 
-    private var collector: Job? = null
+    private var startJob: Job? = null
+    private var stopJob: Job? = null
+    @Volatile private var started = false
     private var notReportingTimer: Job? = null
     private var silenceTimer: Job? = null
     private var fpsTicker: Job? = null
@@ -52,9 +62,22 @@ class LiveViewModel(
         onStop0()
         registered = false
         _state.update { it.copy(phase = LivePhase.WAITING, phoneIp = null) }
-        // Subscribe before start(): Registered is not replayed.
-        collector = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) { link.events.collect(::onEvent) }
-        link.start(viewModelScope)
+        startJob = viewModelScope.launch {
+            stopJob?.join() // a previous stop() may still be in flight; start() would throw "already started"
+            // Subscribe before start(): Registered is not replayed.
+            launch(start = CoroutineStart.UNDISPATCHED) { link.events.collect { onEvent(it) } }
+            while (true) {
+                try {
+                    link.start(linkScope)
+                    started = true
+                    break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) { // e.g. BindException: retry; the 20 s timer reports NOT_REPORTING
+                    delay(1000)
+                }
+            }
+        }
         armNotReporting()
         fpsTicker = viewModelScope.launch { while (true) { delay(1000); updateFps() } }
     }
@@ -63,16 +86,24 @@ class LiveViewModel(
         onStop0()
         if (moving) release()
         talkStop()
-        viewModelScope.launch { link.stop() }
+        stopLink()
+    }
+
+    private fun stopLink() {
+        started = false
+        stopJob = linkScope.launch { link.stop() }
     }
 
     private fun onStop0() {
-        collector?.cancel(); notReportingTimer?.cancel(); silenceTimer?.cancel(); fpsTicker?.cancel()
+        startJob?.cancel(); notReportingTimer?.cancel(); silenceTimer?.cancel(); fpsTicker?.cancel()
     }
 
-    override fun onCleared() { audio.release() }
+    override fun onCleared() {
+        audio.release()
+        if (started) stopLink()
+    }
 
-    private fun onEvent(e: LinkEvent) {
+    private suspend fun onEvent(e: LinkEvent) {
         when (e) {
             is LinkEvent.Registered -> {
                 registered = true
@@ -80,9 +111,9 @@ class LiveViewModel(
                 _state.update { if (it.phase == LivePhase.NOT_REPORTING) it.copy(phase = LivePhase.WAITING, phoneIp = null) else it }
             }
             is LinkEvent.Frame -> {
-                val bmp = decode(e.jpeg) ?: return
+                val bmp = withContext(work) { decode(e.jpeg) } ?: return
                 notReportingTimer?.cancel()
-                frameTimes.addLast(nowMs())
+                synchronized(frameTimes) { frameTimes.addLast(nowMs()) }
                 _state.update { it.copy(phase = LivePhase.LIVE, frame = bmp, phoneIp = null) }
                 updateFps()
                 silenceTimer?.cancel()
@@ -91,7 +122,7 @@ class LiveViewModel(
                     _state.update { it.copy(phase = LivePhase.WAITING, fps = 0) }
                 }
             }
-            is LinkEvent.Audio -> if (_state.value.sound) audio.play(e.ulaw)
+            is LinkEvent.Audio -> if (_state.value.sound) withContext(work) { audio.play(e.ulaw) }
             is LinkEvent.State -> _state.update {
                 it.copy(night = e.values[Ziot.ID_NIGHT]?.let { v -> v != 0 } ?: it.night, light = e.values[Ziot.ID_LIGHT]?.let { v -> v != 0 } ?: it.light)
             }
@@ -101,8 +132,11 @@ class LiveViewModel(
 
     private fun updateFps() {
         val cutoff = nowMs() - FPS_WINDOW_MS
-        while (frameTimes.isNotEmpty() && frameTimes.first() <= cutoff) frameTimes.removeFirst()
-        val fps = Math.round(frameTimes.size / 2.0).toInt()
+        val n = synchronized(frameTimes) {
+            while (frameTimes.isNotEmpty() && frameTimes.first() <= cutoff) frameTimes.removeFirst()
+            frameTimes.size
+        }
+        val fps = Math.round(n / 2.0).toInt()
         _state.update { if (it.fps == fps) it else it.copy(fps = fps) }
     }
 
