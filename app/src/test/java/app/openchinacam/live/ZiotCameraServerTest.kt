@@ -51,7 +51,7 @@ class ZiotCameraServerTest {
             }
             return pending.removeFirst()
         }
-        fun isClosed(): Boolean = try { next(); false } catch (_: java.io.EOFException) { true } catch (_: java.io.IOException) { true }
+        fun isClosed(): Boolean = try { while (true) next(); false } catch (_: java.io.EOFException) { true } catch (_: java.io.IOException) { true }
     }
 
     @Before fun setUp() {
@@ -149,6 +149,51 @@ class ZiotCameraServerTest {
         assertTrue(c.isClosed())
         val again = ZiotCameraServer(uid, ports); again.start(scope)
         runBlocking { again.stop() }
+    }
+
+    @Test(timeout = 8000) fun stateSurvivesFrameFlood() {
+        val s2 = ZiotCameraServer(uid, Ports(0, 0, 0), startDelayMs = 60_000)
+        val got = java.util.concurrent.CopyOnWriteArrayList<LinkEvent>()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { s2.events.collect { gate.await(); got += it } }
+        s2.start(scope)
+        val c = FakeCamera(s2.boundPorts.signal)
+        c.send(0x0001); c.next()
+        DatagramSocket().use { u ->
+            for (i in 1..100) {
+                val h = ByteArray(12).also { it[0] = 0x80.toByte(); it[1] = (26 or 0x80).toByte(); it[7] = i.toByte() }
+                val pkt = h + byteArrayOf(0, 0, 0, 0, 1, 80, 80, 60, 0xFF.toByte(), 0xD8.toByte(), 1, 2)
+                u.send(DatagramPacket(pkt, pkt.size, InetAddress.getByName("127.0.0.1"), s2.boundPorts.rtp))
+            }
+        }
+        Thread.sleep(500)
+        c.send(0x0004, byteArrayOf(1, 0, 5, 0, 1), 9)
+        Thread.sleep(200)
+        gate.complete(Unit)
+        while (got.none { it is LinkEvent.State }) Thread.sleep(20)
+        assertEquals(LinkEvent.State(mapOf(5 to 1)), got.last { it is LinkEvent.State })
+        runBlocking { s2.stop() }
+    }
+
+    @Test(timeout = 5000) fun restartAfterStop() {
+        val c1 = register(); ev()
+        runBlocking { server.stop() }
+        assertTrue(c1.isClosed())
+        server.start(scope)
+        val c2 = register()
+        assertEquals(LinkEvent.Registered(uid), ev())
+        server.control(Ziot.OP_LIGHT, "1")
+        var f = c2.next()
+        while (f.cmd != 0x8301 || f.data[0].toInt() != Ziot.OP_LIGHT) f = c2.next()
+    }
+
+    @Test(timeout = 5000) fun stopClosesOtherUidSessions() {
+        val other = FakeCamera(server.boundPorts.signal, "111111111111")
+        other.send(0x0001); other.next()
+        val idle = FakeCamera(server.boundPorts.signal) // never sends anything
+        runBlocking { server.stop() }
+        assertTrue(other.isClosed())
+        assertTrue(idle.isClosed())
     }
 
     @Test(timeout = 5000) fun garbageIsIgnored() {

@@ -9,6 +9,7 @@ import app.openchinacam.protocol.ziot.encodeSignal
 import app.openchinacam.protocol.ziot.talkPacket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.BufferOverflow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -58,7 +60,8 @@ class ZiotCameraServer(
         private set
     private val requested = ports
 
-    private val _events = MutableSharedFlow<LinkEvent>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    // Frame/Audio use tryEmit (dropped when full); Registered/Disconnected/State use emit (suspends, never lost).
+    private val _events = MutableSharedFlow<LinkEvent>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.SUSPEND)
     override val events: Flow<LinkEvent> = _events
 
     private var signalServer: ServerSocket? = null
@@ -67,23 +70,35 @@ class ZiotCameraServer(
     private var root: Job? = null
     private var signal: Session? = null
     private var media: Session? = null
+    private val all = HashSet<Session>() // every accepted session, so stop() leaks nothing
     @Volatile private var cameraIp: String? = null
     @Volatile private var stopped = false
     private var talkSeq = 1
     private var talkTs = 0L
 
+    private fun any(port: Int) = InetSocketAddress(InetAddress.getByName("0.0.0.0"), port)
+
     @Synchronized
     override fun start(scope: CoroutineScope) {
         check(root == null) { "already started" }
-        val ss = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(requested.signal)) }
-        val ms = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(requested.media)) }
-        val us = DatagramSocket(null).apply { reuseAddress = true; bind(InetSocketAddress(requested.rtp)) }
+        var ss: ServerSocket? = null
+        var ms: ServerSocket? = null
+        var us: DatagramSocket? = null
+        try {
+            ss = ServerSocket().apply { reuseAddress = true; bind(any(requested.signal)) }
+            ms = ServerSocket().apply { reuseAddress = true; bind(any(requested.media)) }
+            us = DatagramSocket(null).apply { reuseAddress = true; bind(any(requested.rtp)) }
+        } catch (e: Exception) {
+            for (c in listOf<java.io.Closeable?>(ss, ms, us)) try { c?.close() } catch (_: IOException) {}
+            throw e
+        }
+        stopped = false
         signalServer = ss; mediaServer = ms; udp = us
         boundPorts = Ports(ss.localPort, ms.localPort, us.localPort)
         val job = SupervisorJob(scope.coroutineContext[Job])
         root = job
         val sc = CoroutineScope(scope.coroutineContext + job + Dispatchers.IO)
-        job.invokeOnCompletion { closeSockets() }
+        job.invokeOnCompletion { closeAll(ss, ms, us) }
         sc.launch { accept(ss, true, sc) }
         sc.launch { accept(ms, false, sc) }
         sc.launch { receiveRtp(us) }
@@ -97,9 +112,18 @@ class ZiotCameraServer(
             s.out.close()
             withTimeoutOrNull(1000) { s.writer?.join() } // let the stop frame flush
         }
-        root?.cancel()
-        closeSockets()
-        synchronized(this) { signal?.close(); media?.close(); signal = null; media = null }
+        val job: Job?
+        val sessions: List<Session>
+        synchronized(this) {
+            job = root
+            job?.cancel() // from here on, accept() refuses new sessions
+            closeAll(signalServer, mediaServer, udp)
+            sessions = all.toList(); all.clear()
+            signal = null; media = null; cameraIp = null
+            root = null; signalServer = null; mediaServer = null; udp = null
+            talkSeq = 1; talkTs = 0
+        }
+        sessions.forEach { it.close() }
     }
 
     override fun control(op: Int, arg: String) {
@@ -113,23 +137,30 @@ class ZiotCameraServer(
         m.send(0x8500, talkPacket(seq, ts, alaw))
     }
 
-    private fun closeSockets() {
-        for (c in listOf<java.io.Closeable?>(signalServer, mediaServer, udp)) try { c?.close() } catch (_: IOException) {}
+    private fun closeAll(vararg cs: java.io.Closeable?) {
+        for (c in cs) try { c?.close() } catch (_: IOException) {}
     }
 
-    private fun accept(server: ServerSocket, isSignal: Boolean, sc: CoroutineScope) {
-        while (true) {
-            val sock = try { server.accept() } catch (_: IOException) { return }
-            sc.launch { Session(sock, isSignal, sc).run() }
+    private suspend fun accept(server: ServerSocket, isSignal: Boolean, sc: CoroutineScope) {
+        while (!server.isClosed) {
+            val sock = try { server.accept() } catch (_: IOException) { if (!server.isClosed) delay(50); continue }
+            try {
+                val s = Session(sock, isSignal, sc)
+                val ok = synchronized(this) { (sc.coroutineContext[Job]?.isActive == true).also { if (it) all += s } }
+                if (!ok) { s.close(); continue }
+                sc.launch { s.run() }
+            } catch (e: Exception) {
+                try { sock.close() } catch (_: IOException) {}
+            }
         }
     }
 
-    private fun receiveRtp(sock: DatagramSocket) {
+    private suspend fun receiveRtp(sock: DatagramSocket) {
         val asm = RtpAssembler()
         val buf = ByteArray(2048)
         val p = DatagramPacket(buf, buf.size)
-        try {
-            while (true) {
+        while (!sock.isClosed) {
+            try {
                 p.length = buf.size
                 sock.receive(p)
                 if (p.address.hostAddress != cameraIp) continue
@@ -138,17 +169,19 @@ class ZiotCameraServer(
                     is RtpOut.Audio -> _events.tryEmit(LinkEvent.Audio(o.ulaw))
                     null -> {}
                 }
-            }
-        } catch (_: IOException) {}
+            } catch (_: IOException) { if (!sock.isClosed) delay(50)
+            } catch (_: Exception) { /* bad packet: carry on */ }
+        }
     }
 
     private inner class Session(val sock: Socket, val isSignal: Boolean, val sc: CoroutineScope) {
         @Volatile var camUid: String? = null
+        @Volatile var closed = false
         private var seq = 1
         private var housekeeping = false
         val out = Channel<ByteArray>(Channel.UNLIMITED)
         private val jobs = ArrayList<Job>()
-        var writer: Job? = null // one writer per session, so frames never interleave
+        @Volatile var writer: Job? = null // one writer per session, so frames never interleave
 
         fun send(cmd: Int, data: ByteArray) {
             val f = synchronized(this) { seq = (seq + 1) and 0xFFFF; encodeSignal(SignalFrame(cmd, seq, camUid ?: uid, data)) }
@@ -156,12 +189,13 @@ class ZiotCameraServer(
         }
 
         fun close() {
+            closed = true
             out.close()
             synchronized(jobs) { jobs.forEach { it.cancel() } }
             try { sock.close() } catch (_: IOException) {}
         }
 
-        fun run() {
+        suspend fun run() {
             writer = sc.launch {
                 try { val os = sock.getOutputStream(); for (b in out) { os.write(b); os.flush() } } catch (_: IOException) {}
                 finally { close() }
@@ -175,18 +209,21 @@ class ZiotCameraServer(
                     if (n < 0) break
                     for (f in parser.feed(buf, n)) onFrame(f)
                 }
-            } catch (_: IOException) {}
-            finally { ended() }
+            } catch (e: CancellationException) { throw e
+            } catch (_: Exception) { // IOException or a bug: drop this session, keep serving
+            } finally { ended() }
         }
 
-        private fun ended() {
+        private suspend fun ended() {
             val wasCurrent: Boolean
             synchronized(this@ZiotCameraServer) {
+                all -= this
                 wasCurrent = if (isSignal) signal === this else media === this
                 if (wasCurrent) if (isSignal) signal = null else media = null
             }
-            if (isSignal && wasCurrent && camUid == uid && !stopped) _events.tryEmit(LinkEvent.Disconnected)
-            close()
+            try {
+                if (isSignal && wasCurrent && camUid == uid && !stopped) _events.emit(LinkEvent.Disconnected)
+            } finally { close() }
         }
 
         private fun launchJob(block: suspend () -> Unit) {
@@ -194,17 +231,21 @@ class ZiotCameraServer(
             synchronized(jobs) { jobs += j }
         }
 
-        private fun onFrame(f: SignalFrame) {
+        private suspend fun onFrame(f: SignalFrame) {
             camUid = f.uid
             val own = f.uid == uid
             if (own) {
-                val old: Session?
-                synchronized(this@ZiotCameraServer) {
-                    old = if (isSignal) signal else media
-                    if (old !== this) if (isSignal) signal = this else media = this
+                var old: Session? = null
+                val proceed = synchronized(this@ZiotCameraServer) {
+                    if (closed) false else {
+                        old = if (isSignal) signal else media
+                        if (old !== this) if (isSignal) signal = this else media = this
+                        true
+                    }
                 }
+                if (!proceed) return // superseded or closed: must not take the slot back
                 if (old !== this) old?.close() // camera reconnected: the old socket is dead
-            }
+            } else if (closed) return
             when {
                 f.cmd == 0x0001 && isSignal -> {
                     if (own) cameraIp = sock.inetAddress.hostAddress
@@ -215,7 +256,6 @@ class ZiotCameraServer(
                         launchJob { while (true) { delay(keepaliveMs); send(0x8002, Ziot.TOKEN.toByteArray()) } }
                     }
                     if (own) {
-                        _events.tryEmit(LinkEvent.Registered(uid))
                         launchJob {
                             delay(startDelayMs)
                             send(0x8005, Ziot.TOKEN.toByteArray())
@@ -223,13 +263,14 @@ class ZiotCameraServer(
                             send(0x8301, Ziot.control(Ziot.OP_START))
                             send(0x8301, Ziot.control(Ziot.OP_QUALITY, "0"))
                         }
+                        _events.emit(LinkEvent.Registered(uid))
                     }
                 }
                 f.cmd == 0x0021 -> send(0x8021, Ziot.time(clock()))
                 f.cmd and 0xFF00 == 0x1300 -> {} // ack of our 0x83xx
                 else -> {
-                    if (f.cmd == 0x0004 && own) _events.tryEmit(LinkEvent.State(Ziot.parseState(f.data)))
                     send(0x8001, Ziot.ack(f.seq, f.cmd))
+                    if (f.cmd == 0x0004 && own) _events.emit(LinkEvent.State(Ziot.parseState(f.data)))
                 }
             }
         }
