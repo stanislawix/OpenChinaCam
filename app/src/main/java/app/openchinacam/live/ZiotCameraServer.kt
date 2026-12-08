@@ -54,7 +54,7 @@ class ZiotCameraServer(
     private val startDelayMs: Long = 2000,
     private val controlDelayMs: Long = 500,
     private val keepaliveMs: Long = 5000,
-    private val sessionTimeoutMs: Int = 90_000, // the camera heartbeats every ~26 s
+    private val sessionTimeoutMs: Int = 90_000, // idle limit for sessions without a slot; the slot holders (8882, and the silent 8885) are never timed out
 ) : CameraLink {
     /** The real ports once started (tests ask for 0). */
     @Volatile var boundPorts: Ports = ports
@@ -215,7 +215,10 @@ class ZiotCameraServer(
             try {
                 val ins = sock.getInputStream()
                 while (true) {
-                    val n = ins.read(buf)
+                    val n = try { ins.read(buf) } catch (_: java.net.SocketTimeoutException) {
+                        // The camera says nothing on 8885 after its hello: a slot holder stays open, anything else is idle junk.
+                        if (synchronized(this@ZiotCameraServer) { signal === this || media === this }) continue else break
+                    }
                     if (n < 0) break
                     for (f in parser.feed(buf, n)) onFrame(f)
                 }

@@ -70,7 +70,7 @@ fun OccNav(vm: CamerasViewModel) {
                     LiveViewModel(
                         cam, ZiotCameraServer(uid),
                         decode = ::decodeCameraJpeg,
-                        phoneIp = { phoneWifiIpv4(app.getSystemService(ConnectivityManager::class.java)) },
+                        phoneIp = { phoneWifiIpv4(app.getSystemService(ConnectivityManager::class.java), app.container.cameraConnector.heldNetwork) },
                         audio = AndroidAudioIo(app), linkScope = app.container.appScope,
                     )
                 }
@@ -93,7 +93,7 @@ fun OccNav(vm: CamerasViewModel) {
                     driverFor = ::driverFor, ziot = ZiotDriver(), now = System::currentTimeMillis,
                     tzMinutes = { ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds / 60 },
                     defaultName = { ctx.getString(R.string.camera_default_name, it.takeLast(4)) },
-                    phoneIp = { phoneWifiIpv4(ctx.getSystemService(ConnectivityManager::class.java)) },
+                    phoneIp = { phoneWifiIpv4(ctx.getSystemService(ConnectivityManager::class.java), c.cameraConnector.heldNetwork) },
                 )
             }
             SetupScreen(vm, onExit = { nav.popBackStack() })

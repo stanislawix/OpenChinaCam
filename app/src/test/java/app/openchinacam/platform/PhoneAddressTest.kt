@@ -2,9 +2,7 @@ package app.openchinacam.platform
 
 import java.net.InetAddress
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneAddressTest {
@@ -19,10 +17,19 @@ class PhoneAddressTest {
 
     @Test fun publicIsNull() = assertNull(pickLanIpv4(listOf(ip("8.8.8.8"))))
 
-    @Test fun cameraApIsExcluded() {
-        assertTrue(isCameraAp("192.168.1.23", "192.168.1.1"))
-        assertFalse(isCameraAp("192.168.1.23", "192.168.1.254")) // a home router that happens to use 192.168.1.x
-        assertFalse(isCameraAp("192.168.0.23", "192.168.0.1"))
-        assertFalse(isCameraAp("10.0.0.5", null))
+    private fun net(id: Int, wifi: Boolean, vararg a: String) = NetCandidate(id, wifi, a.map(::ip))
+
+    @Test fun excludedNetworkIsNeverReturned() {
+        val nets = listOf(net(1, true, "192.168.1.23"), net(2, true, "10.0.0.5"))
+        assertEquals("10.0.0.5", pickWifiIpv4(nets, exclude = 1))
+        assertNull(pickWifiIpv4(nets.take(1), exclude = 1))
+    }
+
+    @Test fun lan192_168_1IsReturnedWhenNotExcluded() =
+        assertEquals("192.168.1.23", pickWifiIpv4(listOf(net(1, true, "192.168.1.23")), exclude = 9))
+
+    @Test fun cellularSkippedAndOrderKept() {
+        val nets = listOf(net(1, false, "10.9.9.9"), net(2, true, "192.168.0.4"), net(3, true, "10.0.0.5"))
+        assertEquals("192.168.0.4", pickWifiIpv4(nets, exclude = null))
     }
 }

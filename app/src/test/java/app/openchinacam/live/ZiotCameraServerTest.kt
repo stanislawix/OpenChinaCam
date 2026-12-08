@@ -247,6 +247,19 @@ class ZiotCameraServerTest {
         FakeCamera(server.boundPorts.media).send(0x0001) // the cap is per port
     }
 
+    @Test(timeout = 5000) fun silentMediaSessionSurvivesTimeout() {
+        val s2 = ZiotCameraServer(uid, Ports(0, 0, 0), startDelayMs = 60_000, sessionTimeoutMs = 150)
+        s2.start(scope)
+        val sig = FakeCamera(s2.boundPorts.signal)
+        sig.send(0x0001); assertEquals(0x8000, sig.next().cmd)
+        val m = FakeCamera(s2.boundPorts.media)
+        m.send(0x0001); assertEquals(0x8001, m.next().cmd)
+        Thread.sleep(600) // several timeouts with no traffic from the camera on 8885
+        s2.talk(ByteArray(320) { 1 })
+        assertEquals(0x8500, m.next().cmd)
+        runBlocking { s2.stop() }
+    }
+
     @Test(timeout = 5000) fun idleSessionTimesOut() {
         val s2 = ZiotCameraServer(uid, Ports(0, 0, 0), sessionTimeoutMs = 200)
         s2.start(scope)
