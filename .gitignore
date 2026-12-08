@@ -25,3 +25,7 @@ design/shots/*
 !design/shots/g4-small/
 !design/shots/compare-*
 design/node_modules/
+# real camera footage used in live-view mockups: never commit
+design/live-assets/
+# live-view renders and board contain the real camera frame
+design/board-live.png

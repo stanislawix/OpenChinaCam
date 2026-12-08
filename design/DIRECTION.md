@@ -185,3 +185,33 @@ CamHi (`IPCAM-*`). The mockups show a future list with iCSee and V380 cameras to
 7. light list: Korytarz (bulb), Strych (cube).
 8. **Empty:** the five silhouettes, unlit, at their natural heights (ceiling, wall, shelf). "Nie masz jeszcze kamer" ·
    "Zresetuj kamerę i dodaj ją tutaj. Na razie działają kamery z aplikacją Z-IOT CAM, kolejne dojdą."
+
+---
+
+## Revision 3 (2026-12-08): live view, the phone is the server
+
+**Mode:** a screen inside the existing system (tokens, type, art from revisions 1–2). Three compositions → one.
+**Architecture (user's choice):** the app itself is the camera's server (TCP 8882/8885, UDP 10000) while it is open.
+Measured: after 3 min without a server the camera reconnects within 2 s of the server coming back → open the app,
+picture in ~2–3 s. Same LAN only, one phone, no recording. The camera only finds the phone if the phone keeps its
+IP → setup recommends a DHCP reservation.
+
+### Content (Polish)
+Camera Korytarz, W12 bulb, UID 880012345678, configured to "Ten telefon" 192.168.0.23:8882. Clock 21:40.
+- **09 Podgląd (dark, live):** top bar ← · "Korytarz" · ⋮. Video 4:3 edge to edge (real frame). On the video:
+  "Na żywo · 8 kl/s" pill bottom-start. Hint under the video once: "Przesuń po obrazie, żeby obrócić kamerę."
+  Direction pad (↑ ↓ ← →) for accessibility. Toggles with labels: **Dźwięk** (on), **Noc** (IR, off),
+  **Światło** (bulb light, off). Hold button: "Przytrzymaj, żeby mówić". Quality and details in ⋮
+  ("Jakość obrazu", "Szczegóły", "Usuń z listy").
+- **10 Łączenie:** video area dark, the bulb unlit with the searching ring: "Czekam na kamerę…" / "Zwykle 2–3 sekundy."
+  Controls disabled.
+- **11 Kamera się nie zgłasza (after 20 s):** "Kamera się nie zgłasza" / "Kamera wysyła obraz do 192.168.0.23:8882,
+  a ten telefon ma teraz adres 192.168.0.31." / buttons "Skonfiguruj ponownie" (go) and "Czekaj dalej".
+  (The app knows both: the record's server and the phone's current IP.)
+- **12 Mówisz + noc:** Noc on (image black-and-white, IR), hold button pressed: "Mówisz… puść, żeby skończyć" with a
+  level bar.
+- **13 Podgląd, jasny:** light theme, Światło on — the light toggle is the one place amber appears on this screen
+  (its role "light" — the bulb is literally on).
+- **14 Serwer w konfiguracji:** new first option **Ten telefon** "192.168.0.23:8882" (default) with the hint
+  "Ustaw w routerze stały adres IP dla tego telefonu — inaczej kamera go zgubi."; then "Inny adres", "Chmura producenta".
+Not designed: landscape full-screen, multiple cameras at once, recording.

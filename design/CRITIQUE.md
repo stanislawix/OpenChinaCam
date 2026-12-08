@@ -56,3 +56,15 @@ Post-done fixes in g4 (not re-scored): camera-type picker on 05c (the AP name gi
 shape — critic's flow defect 1, also listed as a decision for the user), larger bullet lens disc, centred glyph row on
 08, themed icon without the cap (cord to the edge), icon mount raised to ink-2, 16dp above "Znalezione w pobliżu".
 Declined: a full-colour bullet frame (no screen in the set has a bullet as its subject; it shows in the picker and on 08).
+
+## Live view (design/live.html), Revision 3
+
+Round 1 (r2): 5/13 lines ≥4. Asks: small-phone layout, the signature and concept on 09, a d-pad in the system voice, toggle state clarity with an ink live dot, and polish.
+Round 2 (r4): 11/13 lines ≥4, none below 3, so **done** by the stop rule. Scores were 4 4 4 4 4 **3** 4 4 **3** 4 4 4 4; colour drifted and three craft defects remained.
+Post-done fixes in r5, not re-scored:
+- amber appears only on Światło ON, and the hub lens dot is neutral;
+- the lamp on 10 is no longer clipped;
+- the header-mark halo is clamped to 30% (none in the light theme);
+- the small-phone pill is shortened to "8 kl/s" and 11 gets a 56dp lamp beside its title;
+- disabled toggles are at 38%;
+- the light-theme hub is dark.

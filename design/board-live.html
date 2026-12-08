@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>OpenChinaCam — podgląd na żywo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=block">
+<style>
+  body { margin: 0; padding: 56px 64px 80px; background: #14110E; color: #F4EEE5; font-family: "Roboto Flex", sans-serif; width: 1880px; }
+  h1 { font-size: 64px; font-weight: 800; font-stretch: 125%; letter-spacing: -2px; margin: 0; }
+  h2 { font-size: 28px; font-weight: 750; font-stretch: 115%; margin: 56px 0 20px; }
+  p { font-size: 18px; line-height: 28px; color: #B3A796; max-width: 1300px; } b { color: #F4EEE5; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 24px 20px; } .grid figure { margin: 0; }
+  .grid img { width: 100%; display: block; border-radius: 18px; }
+  figcaption { font-size: 14px; line-height: 20px; color: #B3A796; margin-top: 10px; } figcaption b { display: block; font-size: 15px; }
+  table { border-collapse: collapse; font-size: 16px; color: #B3A796; } td, th { text-align: left; padding: 8px 20px 8px 0; border-bottom: 1px solid #2E2720; vertical-align: top; } th { color: #F4EEE5; }
+</style></head><body>
+<h1>Podgląd na żywo</h1>
+<p style="margin-top:14px"><b>Telefon jest serwerem kamery.</b> Kamera wysyła obraz (JPEG 640×480, ok. 8 kl/s) i&nbsp;dźwięk prosto do aplikacji, bez żadnej chmury.
+Ten sam system co konfiguracja: ciemne tło, jeden akcent tungsten (tylko „światło włączone” i&nbsp;„dalej”), lampa i&nbsp;jej stożek. Krytyk: runda 2 — gotowe (11/13 ≥4), poprawki po rundzie naniesione.</p>
+<h2>Telefon standardowy</h2>
+<div class="grid">
+  <figure><img src="shots/live-r5/09-podglad.png"><figcaption><b>Podgląd</b>Obraz, pierścień PTZ (środek = wróć), Dźwięk / Noc / Światło, przytrzymaj, żeby mówić.</figcaption></figure>
+  <figure><img src="shots/live-r5/02-09a-obraz-jak-swiatlo.png"><figcaption><b>Sygnatura</b>Obraz pojawia się w&nbsp;stożku zapalonej lampy.</figcaption></figure>
+  <figure><img src="shots/live-r5/10-laczenie.png"><figcaption><b>Łączenie</b>Czekam na kamerę, sterowanie wyłączone.</figcaption></figure>
+  <figure><img src="shots/live-r5/11-brak.png"><figcaption><b>Kamera się nie zgłasza</b>Typowo: telefon zmienił adres IP. Mówi wprost co zrobić.</figcaption></figure>
+  <figure><img src="shots/live-r5/12-mowisz-noc.png"><figcaption><b>Mówisz, tryb nocny</b>Pasek poziomu głosu, Noc włączona.</figcaption></figure>
+  <figure><img src="shots/live-r5/13-podglad-jasny.png"><figcaption><b>Tryb jasny</b>Światło włączone = jedyny bursztyn.</figcaption></figure>
+  <figure><img src="shots/live-r5/14-serwer-telefon.png"><figcaption><b>Konfiguracja, krok 3</b>Nowa opcja „Ten telefon” jako domyślna.</figcaption></figure>
+</div>
+<h2>Mały telefon (360×640, przyciski nawigacji)</h2>
+<div class="grid">
+  <figure><img src="shots/live-r5-small/09-podglad.png"></figure><figure><img src="shots/live-r5-small/02-09a-obraz-jak-swiatlo.png"></figure>
+  <figure><img src="shots/live-r5-small/10-laczenie.png"></figure><figure><img src="shots/live-r5-small/11-brak.png"></figure>
+  <figure><img src="shots/live-r5-small/12-mowisz-noc.png"></figure><figure><img src="shots/live-r5-small/13-podglad-jasny.png"></figure>
+  <figure><img src="shots/live-r5-small/14-serwer-telefon.png"></figure>
+</div>
+<p>Na małym ekranie pierścień znika, a strzałki PTZ przechodzą na krawędzie obrazu.</p>
+<h2>Decyzje dla Ciebie</h2>
+<table>
+  <tr><th>Decyzja</th><th>W makiecie</th></tr>
+  <tr><td>Obracanie kamery</td><td>Przesuń palcem po obrazie <b>albo</b> pierścień ze strzałkami; środek pierścienia = wróć do środka.</td></tr>
+  <tr><td>Rozmowa</td><td>Przytrzymaj, żeby mówić (walkie-talkie), nie ciągła rozmowa — kamera i&nbsp;tak ma echo.</td></tr>
+  <tr><td>Jakość obrazu</td><td>Brak przełącznika — kamera i&nbsp;tak daje zawsze 640×480; jakość JPEG ustawiona na najwyższą.</td></tr>
+  <tr><td>Odbicie obrazu (flip)</td><td>Pominięte — kamera tylko je zapisuje, nie stosuje.</td></tr>
+  <tr><td>Podgląd w tle / nagrywanie</td><td>Nie w tej wersji: obraz tylko gdy aplikacja jest otwarta.</td></tr>
+  <tr><td>Stały adres telefonu</td><td>Wymagany (rezerwacja DHCP w routerze); ekran „nie zgłasza się” to mówi.</td></tr>
+</table>
+</body></html>
