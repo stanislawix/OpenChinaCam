@@ -29,10 +29,11 @@ class RtpAssembler {
             p += 4 + ((packet[p + 2].toInt() and 0xFF) shl 8 or (packet[p + 3].toInt() and 0xFF))
             if (p > n) return null
         }
+        if (p >= n) return null // empty fragment: nothing to assemble, must not grow the map
         if (rts != ts) { ts = rts; parts = HashMap(); size = 0 }
         size += n - p
-        if (size > MAX_FRAME) { parts.clear(); size = 0; ts = -1; return null }
         parts[off] = packet.copyOfRange(p, n)
+        if (size > MAX_FRAME || parts.size > MAX_PARTS) { parts.clear(); size = 0; ts = -1; return null }
         if (!marker) return null
         val out = java.io.ByteArrayOutputStream()
         for (o in parts.keys.sorted()) {
@@ -44,7 +45,8 @@ class RtpAssembler {
         return if (d.size > 2 && d[0] == 0xFF.toByte() && d[1] == 0xD8.toByte()) RtpOut.Jpeg(d) else null
     }
 
-    private companion object { const val MAX_FRAME = 256 * 1024 }
+    private companion object { const val MAX_FRAME = 256 * 1024
+        const val MAX_PARTS = 512 }
 }
 
 /** 0x8500 data: 08 + RTP header (PT 8, SSRC 0x00BC614E) + 320 bytes A-law. */

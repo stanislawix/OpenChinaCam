@@ -22,6 +22,7 @@ import org.junit.Test
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.Random
@@ -35,8 +36,12 @@ class ZiotCameraServerTest {
     private val sockets = ArrayList<Socket>()
 
     /** A real client on loopback: sends frames, reads frames. */
-    private inner class FakeCamera(port: Int, val camUid: String = uid) {
-        val sock = Socket(InetAddress.getByName("127.0.0.1"), port).also { sockets += it; it.soTimeout = 4000 }
+    private inner class FakeCamera(port: Int, val camUid: String = uid, from: String? = null) {
+        val sock = Socket().also {
+            sockets += it; it.soTimeout = 4000
+            if (from != null) it.bind(InetSocketAddress(InetAddress.getByName(from), 0))
+            it.connect(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port))
+        }
         private val parser = SignalParser()
         private val pending = ArrayDeque<SignalFrame>()
         fun send(cmd: Int, data: ByteArray = ByteArray(0), seq: Int = 7) {
@@ -51,7 +56,7 @@ class ZiotCameraServerTest {
             }
             return pending.removeFirst()
         }
-        fun isClosed(): Boolean = try { while (true) next(); false } catch (_: java.io.EOFException) { true } catch (_: java.io.IOException) { true }
+        fun isClosed(): Boolean = try { while (true) next(); false } catch (_: java.io.EOFException) { true } catch (_: SocketTimeoutException) { false } catch (_: java.io.IOException) { true }
     }
 
     @Before fun setUp() {
@@ -121,6 +126,7 @@ class ZiotCameraServerTest {
 
     @Test(timeout = 5000) fun talkGoesToMediaSession() {
         server.talk(ByteArray(320)) // no-op without a session
+        register()
         val m = FakeCamera(server.boundPorts.media)
         m.send(0x0001) // camera announces itself on 8885 too
         assertEquals(0x8001, m.next().cmd)
@@ -210,5 +216,41 @@ class ZiotCameraServerTest {
         c.sock.soTimeout = 100
         try { c.next(); throw AssertionError("unexpected frame") } catch (_: SocketTimeoutException) {}
         assertNull(events.tryReceive().getOrNull())
+    }
+
+    @Test(timeout = 5000) fun mediaSessionFromOtherIpGetsNoTalk() {
+        register() // the camera is 127.0.0.1
+        val spoof = FakeCamera(server.boundPorts.media, from = "127.0.0.2")
+        spoof.send(0x0001)
+        assertEquals(0x8001, spoof.next().cmd) // acked like a foreign UID
+        server.talk(ByteArray(320) { 1 })
+        spoof.sock.soTimeout = 200
+        try { spoof.next(); throw AssertionError("spoofed media session got talk") } catch (_: SocketTimeoutException) {}
+    }
+
+    @Test(timeout = 20000) fun clientThatNeverReadsGetsClosed() {
+        val sock = Socket().also {
+            sockets += it; it.receiveBufferSize = 1024
+            it.connect(InetSocketAddress(InetAddress.getByName("127.0.0.1"), server.boundPorts.signal))
+        }
+        val frame = encodeSignal(SignalFrame(0x0099, 1, "111111111111", ByteArray(0)))
+        val batch = ByteArray(frame.size * 1000).also { for (i in 0 until 1000) frame.copyInto(it, i * frame.size) }
+        var closed = false
+        try { repeat(20_000) { sock.getOutputStream().write(batch) } } catch (_: java.io.IOException) { closed = true }
+        assertTrue("session should be closed once its ack queue overflows", closed)
+        register() // server still serves
+    }
+
+    @Test(timeout = 5000) fun fifthConnectionIsClosed() {
+        repeat(4) { FakeCamera(server.boundPorts.signal) }
+        assertTrue(FakeCamera(server.boundPorts.signal).isClosed())
+        FakeCamera(server.boundPorts.media).send(0x0001) // the cap is per port
+    }
+
+    @Test(timeout = 5000) fun idleSessionTimesOut() {
+        val s2 = ZiotCameraServer(uid, Ports(0, 0, 0), sessionTimeoutMs = 200)
+        s2.start(scope)
+        assertTrue(FakeCamera(s2.boundPorts.signal).isClosed())
+        runBlocking { s2.stop() }
     }
 }

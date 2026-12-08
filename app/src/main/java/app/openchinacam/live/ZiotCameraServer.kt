@@ -54,6 +54,7 @@ class ZiotCameraServer(
     private val startDelayMs: Long = 2000,
     private val controlDelayMs: Long = 500,
     private val keepaliveMs: Long = 5000,
+    private val sessionTimeoutMs: Int = 90_000, // the camera heartbeats every ~26 s
 ) : CameraLink {
     /** The real ports once started (tests ask for 0). */
     @Volatile var boundPorts: Ports = ports
@@ -76,6 +77,11 @@ class ZiotCameraServer(
     private var talkSeq = 1
     private var talkTs = 0L
 
+    private companion object {
+        const val OUT_CAPACITY = 256
+        const val MAX_SESSIONS = 4 // per TCP port
+    }
+
     private fun any(port: Int) = InetSocketAddress(InetAddress.getByName("0.0.0.0"), port)
 
     @Synchronized
@@ -87,7 +93,7 @@ class ZiotCameraServer(
         try {
             ss = ServerSocket().apply { reuseAddress = true; bind(any(requested.signal)) }
             ms = ServerSocket().apply { reuseAddress = true; bind(any(requested.media)) }
-            us = DatagramSocket(null).apply { reuseAddress = true; bind(any(requested.rtp)) }
+            us = DatagramSocket(null).apply { bind(any(requested.rtp)) } // no reuseAddress: nobody else may co-bind the stream port
         } catch (e: Exception) {
             for (c in listOf<java.io.Closeable?>(ss, ms, us)) try { c?.close() } catch (_: IOException) {}
             throw e
@@ -145,8 +151,12 @@ class ZiotCameraServer(
         while (!server.isClosed) {
             val sock = try { server.accept() } catch (_: IOException) { if (!server.isClosed) delay(50); continue }
             try {
+                sock.soTimeout = sessionTimeoutMs
                 val s = Session(sock, isSignal, sc)
-                val ok = synchronized(this) { (sc.coroutineContext[Job]?.isActive == true).also { if (it) all += s } }
+                val ok = synchronized(this) {
+                    (sc.coroutineContext[Job]?.isActive == true && all.count { it.isSignal == isSignal } < MAX_SESSIONS)
+                        .also { if (it) all += s }
+                }
                 if (!ok) { s.close(); continue }
                 sc.launch { s.run() }
             } catch (e: Exception) {
@@ -179,13 +189,13 @@ class ZiotCameraServer(
         @Volatile var closed = false
         private var seq = 1
         private var housekeeping = false
-        val out = Channel<ByteArray>(Channel.UNLIMITED)
+        val out = Channel<ByteArray>(OUT_CAPACITY)
         private val jobs = ArrayList<Job>()
         @Volatile var writer: Job? = null // one writer per session, so frames never interleave
 
         fun send(cmd: Int, data: ByteArray) {
             val f = synchronized(this) { seq = (seq + 1) and 0xFFFF; encodeSignal(SignalFrame(cmd, seq, camUid ?: uid, data)) }
-            out.trySend(f)
+            if (out.trySend(f).isFailure) close() // closed, or a client that never reads: drop it rather than queue forever
         }
 
         fun close() {
@@ -233,7 +243,7 @@ class ZiotCameraServer(
 
         private suspend fun onFrame(f: SignalFrame) {
             camUid = f.uid
-            val own = f.uid == uid
+            val own = f.uid == uid && (isSignal || sock.inetAddress.hostAddress == cameraIp) // media from another IP is a spoof
             if (own) {
                 var old: Session? = null
                 val proceed = synchronized(this@ZiotCameraServer) {

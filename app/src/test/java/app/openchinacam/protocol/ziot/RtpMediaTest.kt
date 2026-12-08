@@ -94,4 +94,26 @@ class RtpMediaTest {
     @Test fun underCapDecodes() = assertTrue(pushBig(200 * 1024) is RtpOut.Jpeg)
 
     @Test fun oversizeDropped() = assertNull(pushBig(300 * 1024))
+
+    @Test fun zeroLengthFragmentsAreIgnored() {
+        val a = RtpAssembler()
+        for (off in 1..600) assertNull(a.push(frag(off, ByteArray(0), ts = 7), frag(off, ByteArray(0), ts = 7).size))
+        val f = frags(7) // same timestamp: stray zero-length parts would break the contiguity check
+        assertArrayEquals(jpeg, (a.pushAll(f)[2] as RtpOut.Jpeg).bytes)
+    }
+
+    @Test fun tooManyFragmentsDropsFrame() {
+        fun run(n: Int): RtpOut? {
+            val a = RtpAssembler()
+            var out: RtpOut? = null
+            for (off in 0 until n) { // contiguous 1-byte fragments, FF D8 first
+                val d = byteArrayOf(if (off == 0) 0xFF.toByte() else if (off == 1) 0xD8.toByte() else 0)
+                val p = frag(off, d, first = off == 0, ts = 8, marker = off == n - 1)
+                out = a.push(p, p.size)
+            }
+            return out
+        }
+        assertTrue(run(512) is RtpOut.Jpeg)
+        assertNull(run(513))
+    }
 }

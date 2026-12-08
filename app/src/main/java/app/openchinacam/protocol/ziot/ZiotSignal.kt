@@ -2,9 +2,9 @@ package app.openchinacam.protocol.ziot
 
 data class SignalFrame(val cmd: Int, val seq: Int, val uid: String, val data: ByteArray)
 
-private fun xor(b: ByteArray, end: Int): Byte {
+private fun xor(b: ByteArray, from: Int, end: Int): Byte {
     var x = 0
-    for (i in 0 until end) x = x xor b[i].toInt()
+    for (i in from until end) x = x xor b[i].toInt()
     return x.toByte()
 }
 
@@ -17,7 +17,7 @@ fun encodeSignal(f: SignalFrame): ByteArray {
         0x86.toByte(), 0x86.toByte(), (f.cmd shr 8).toByte(), f.cmd.toByte(),
         (len shr 8).toByte(), len.toByte(), (f.seq shr 8).toByte(), f.seq.toByte(), 0x00, 0x0C,
     ) + uid + f.data
-    return body + byteArrayOf(xor(body, body.size), 0x0D)
+    return body + byteArrayOf(xor(body, 0, body.size), 0x0D)
 }
 
 /** Stateful stream parser; mirrors fakesig.parse: bad xor / missing 0D drops 2 bytes and rescans for 86 86. */
@@ -42,7 +42,7 @@ class SignalParser {
             val total = 10 + len + 2
             if (buf.size - pos < total) break
             val end = pos + total - 2
-            if (xor(buf.copyOfRange(pos, end), end - pos) == buf[end] && buf[end + 1] == 0x0D.toByte()) {
+            if (xor(buf, pos, end) == buf[end] && buf[end + 1] == 0x0D.toByte()) {
                 out += SignalFrame(
                     u16(pos + 2), u16(pos + 6), String(buf, pos + 10, 12, Charsets.US_ASCII),
                     buf.copyOfRange(pos + 22, end),
