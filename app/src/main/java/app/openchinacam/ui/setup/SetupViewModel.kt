@@ -38,6 +38,7 @@ class SetupViewModel(
     private val now: () -> Long,
     private val tzMinutes: () -> Int,
     private val defaultName: (uid: String) -> String,
+    private val phoneIp: () -> String?,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SetupState())
     val state: StateFlow<SetupState> = _state
@@ -50,15 +51,22 @@ class SetupViewModel(
     init {
         viewModelScope.launch {
             defaultServer.collect { d ->
-                _state.update {
-                    // MINE only makes sense once a default exists; until the user picks, follow it.
-                    val choice = if (!serverTouched) (if (d != null) ServerChoice.MINE else ServerChoice.OTHER)
-                    else if (d == null && it.serverChoice == ServerChoice.MINE) ServerChoice.OTHER else it.serverChoice
-                    it.copy(defaultServer = d, serverChoice = choice)
-                }
+                _state.update { fixChoice(it.copy(defaultServer = d)) }
             }
         }
         startScan()
+    }
+
+    /** PHONE needs an address and MINE a default; until the user picks, prefer PHONE, then MINE, then OTHER. */
+    private fun fixChoice(s: SetupState): SetupState {
+        val fallback = if (s.defaultServer != null) ServerChoice.MINE else ServerChoice.OTHER
+        val c = when {
+            !serverTouched -> if (s.phoneIp != null) ServerChoice.PHONE else fallback
+            s.serverChoice == ServerChoice.PHONE && s.phoneIp == null -> fallback
+            s.serverChoice == ServerChoice.MINE && s.defaultServer == null -> ServerChoice.OTHER
+            else -> s.serverChoice
+        }
+        return s.copy(serverChoice = c)
     }
 
     fun startScan() {
@@ -81,7 +89,7 @@ class SetupViewModel(
 
     fun chooseServer(c: ServerChoice) {
         serverTouched = true
-        _state.update { if (c == ServerChoice.MINE && it.defaultServer == null) it else it.copy(serverChoice = c, inputError = null) }
+        _state.update { if ((c == ServerChoice.MINE && it.defaultServer == null) || (c == ServerChoice.PHONE && it.phoneIp == null)) it else it.copy(serverChoice = c, inputError = null) }
     }
 
     fun setOtherServer(t: String) = _state.update { it.copy(otherServerText = t, inputError = null) }
@@ -96,7 +104,7 @@ class SetupViewModel(
             Step.FIND -> if (s.selectedAp != null) _state.update { it.copy(step = Step.NETWORK) }
             Step.NETWORK -> if (s.selectedTarget != null) {
                 val e = checkPassword(s.password)
-                _state.update { if (e == null) it.copy(step = Step.SERVER, inputError = null) else it.copy(inputError = e) }
+                _state.update { if (e == null) fixChoice(it.copy(step = Step.SERVER, inputError = null, phoneIp = phoneIp())) else it.copy(inputError = e) }
             }
             Step.SERVER -> {
                 val e = (parseServer(s.otherServerText) as? Parsed.Invalid)?.reason.takeIf { s.serverChoice == ServerChoice.OTHER }
@@ -155,7 +163,7 @@ class SetupViewModel(
             }
             if (result is SetupResult.Accepted) {
                 uid = result.uid
-                if (s.serverChoice != ServerChoice.VENDOR && s.defaultServer == null) {
+                if (s.serverChoice != ServerChoice.VENDOR && s.serverChoice != ServerChoice.PHONE && s.defaultServer == null) {
                     try { setDefaultServer(server) } catch (e: CancellationException) { throw e } catch (e: Exception) { /* camera is configured; no default is acceptable */ }
                 }
                 _state.update { it.copy(step = Step.DONE, sending = false, result = result, family = family, shape = family.defaultShape) }

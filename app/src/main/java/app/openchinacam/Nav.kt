@@ -92,6 +92,7 @@ fun OccNav(vm: CamerasViewModel) {
                     driverFor = ::driverFor, ziot = ZiotDriver(), now = System::currentTimeMillis,
                     tzMinutes = { ZoneId.systemDefault().rules.getOffset(Instant.now()).totalSeconds / 60 },
                     defaultName = { ctx.getString(R.string.camera_default_name, it.takeLast(4)) },
+                    phoneIp = { phoneWifiIpv4(ctx.getSystemService(ConnectivityManager::class.java)) },
                 )
             }
             SetupScreen(vm, onExit = { nav.popBackStack() })

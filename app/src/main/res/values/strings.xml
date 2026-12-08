@@ -84,6 +84,10 @@
 
     <string name="server_title">Dokąd wysyłać obraz?</string>
     <string name="server_sub">Kamera połączy się tylko z adresem, który tu wybierzesz.</string>
+    <string name="server_phone">Ten telefon</string>
+    <string name="server_phone_suffix">" · podgląd w tej aplikacji"</string>
+    <string name="server_phone_info">Ustaw w routerze stały adres IP dla tego telefonu. Inaczej kamera go zgubi.</string>
+    <string name="server_phone_off">Telefon nie jest teraz w sieci Wi-Fi</string>
     <string name="server_mine_suffix">" · domyślny z ustawień"</string>
     <string name="server_other">Inny adres</string>
     <string name="server_other_sub">Wpiszesz host i port</string>

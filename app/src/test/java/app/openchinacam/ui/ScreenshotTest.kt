@@ -108,12 +108,14 @@ class ScreenshotTest {
     private val find = base.copy(scan = ScanState.Results(listOf(apZiot, apRobot, apUnknown)))
     private val network = base.copy(step = Step.NETWORK, scan = ScanState.Results(homes + listOf(apZiot)))
     private val server = base.copy(step = Step.SERVER)
+    private val phoneServer = server.copy(defaultServer = null, phoneIp = "192.168.0.23", serverChoice = ServerChoice.PHONE)
     private val sending = base.copy(step = Step.SEND, sending = true)
     private val done = base.copy(step = Step.DONE, result = SetupResult.Accepted("880012345678"), name = "Korytarz")
 
     @Test @Config(qualifiers = BIG) fun setupFindBig() = shot("setup-find-big", true, setup(find), 32)
     @Test @Config(qualifiers = BIG) fun setupNetworkBig() = shot("setup-network-big", true, setup(network), 32)
     @Test @Config(qualifiers = BIG) fun setupServerBig() = shot("setup-server-big", true, setup(server), 32)
+    @Test @Config(qualifiers = BIG) fun setupServerPhoneBig() = shot("setup-server-phone-big", true, setup(phoneServer), 32)
     @Test @Config(qualifiers = BIG) fun setupSendBig() = shot("setup-send-big", true, setup(sending), 32)
     @Test @Config(qualifiers = BIG) fun setupTurnBig() =
         shot("setup-turn-big", true, setup(done, Signature(-32f, 0f, Phase.REPLY, LightState.HALF)), 32)
@@ -127,6 +129,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun setupFindSmall() = shot("setup-find-small", true, setup(find), 36)
     @Test @Config(qualifiers = SMALL) fun setupNetworkSmall() = shot("setup-network-small", true, setup(network), 36)
     @Test @Config(qualifiers = SMALL) fun setupServerSmall() = shot("setup-server-small", true, setup(server), 36)
+    @Test @Config(qualifiers = SMALL) fun setupServerPhoneSmall() = shot("setup-server-phone-small", true, setup(phoneServer), 36)
     @Test @Config(qualifiers = SMALL) fun setupSendSmall() = shot("setup-send-small", true, setup(sending), 36)
     @Test @Config(qualifiers = SMALL) fun setupTurnSmall() =
         shot("setup-turn-small", true, setup(done, Signature(-32f, 0f, Phase.REPLY, LightState.HALF)), 36)

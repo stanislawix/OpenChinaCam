@@ -80,12 +80,13 @@ class SetupViewModelTest {
 
     private var upsertFails = false
     private var defaultFails = false
+    private var ip: String? = null
 
     private fun vm() = SetupViewModel(
         scan = { scan }, network = net, defaultServer = defaults,
         setDefaultServer = { if (defaultFails) throw java.io.IOException("store"); defaultSet = it }, upsert = { if (upsertFails) throw java.io.IOException("disk"); saved += it },
         driverFor = { if (it == CameraFamily.ZIOT) driver else null }, ziot = driver,
-        now = { 1234L }, tzMinutes = { 60 }, defaultName = { "Kamera ${it.takeLast(4)}" },
+        now = { 1234L }, tzMinutes = { 60 }, defaultName = { "Kamera ${it.takeLast(4)}" }, phoneIp = { ip },
     )
 
     private fun results(vararg n: NearbyNetwork) = scan.tryEmit(ScanState.Results(n.toList()))
@@ -160,6 +161,23 @@ class SetupViewModelTest {
         val v = vm()
         assertEquals(ServerChoice.OTHER, v.state.value.serverChoice)
         v.chooseServer(ServerChoice.MINE); assertEquals(ServerChoice.OTHER, v.state.value.serverChoice)
+    }
+
+    @Test fun phoneIsDefaultServerAndNeverSavedAsDefault() {
+        ip = "192.168.0.23"; defaults.value = null
+        results(ziot, home); val vm = vm(); vm.toServer()
+        assertEquals(ServerChoice.PHONE, vm.state.value.serverChoice)
+        assertEquals(ServerAddress("192.168.0.23", 8882), vm.state.value.server)
+        vm.next(); vm.save()
+        assertEquals("192.168.0.23:8882", saved.single().server)
+        assertNull(defaultSet)
+    }
+
+    @Test fun noPhoneIpIgnoresPhoneChoice() {
+        results(ziot, home); val vm = vm(); vm.toServer()
+        assertEquals(ServerChoice.MINE, vm.state.value.serverChoice)
+        vm.chooseServer(ServerChoice.PHONE)
+        assertEquals(ServerChoice.MINE, vm.state.value.serverChoice)
     }
 
     @Test fun serverChoicesResolve() {
