@@ -29,3 +29,5 @@ design/node_modules/
 design/live-assets/
 # live-view renders and board contain the real camera frame
 design/board-live.png
+# design/assets is a local link to the app-designer skill assets, not part of the repo
+design/assets
