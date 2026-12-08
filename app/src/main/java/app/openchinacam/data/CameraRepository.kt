@@ -60,6 +60,10 @@ class CameraRepository(file: File, scope: CoroutineScope) {
 
     suspend fun restore(r: CameraRecord) = put(r, keepNewer = true)
 
+    suspend fun update(uid: String, f: (CameraRecord) -> CameraRecord) {
+        store.updateData { list -> list.map { if (it.uid == uid) f(it) else it } }
+    }
+
     suspend fun remove(uid: String): CameraRecord? {
         var removed: CameraRecord? = null
         store.updateData { list ->

@@ -14,7 +14,7 @@ import app.openchinacam.setup.parseServer
 
 enum class Step { FIND, NETWORK, SERVER, SEND, DONE }
 
-enum class ServerChoice { MINE, OTHER, VENDOR }
+enum class ServerChoice { PHONE, MINE, OTHER, VENDOR }
 
 /** A camera AP the user may pick: known supported family, or any open 2.4 GHz AP we will probe. */
 val NearbyNetwork.cameraSelectable: Boolean get() = family?.supported ?: true
@@ -32,6 +32,8 @@ data class SetupState(
     val serverChoice: ServerChoice = ServerChoice.OTHER,
     val otherServerText: String = "",
     val defaultServer: ServerAddress? = null,
+    /** The phone's Wi-Fi address, read on reaching the server step (before the camera AP is joined). */
+    val phoneIp: String? = null,
     val inputError: InputError? = null,
     val sending: Boolean = false,
     val result: SetupResult? = null,
@@ -54,6 +56,7 @@ data class SetupState(
     val targets: List<NearbyNetwork> get() = networks.filter { it.secured && it.family == null }
 
     val server: ServerAddress? get() = when (serverChoice) {
+        ServerChoice.PHONE -> phoneIp?.let { ServerAddress(it, 8882) }
         ServerChoice.MINE -> defaultServer
         ServerChoice.OTHER -> (parseServer(otherServerText) as? Parsed.Ok)?.value
         ServerChoice.VENDOR -> VENDOR_SERVER

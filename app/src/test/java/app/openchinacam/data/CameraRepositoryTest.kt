@@ -38,6 +38,16 @@ class CameraRepositoryTest {
         assertEquals(listOf("new"), r.cameras.first().map { it.name })
     }
 
+    @Test fun updateChangesOnlyThatCameraAndOldRecordsGetDefaultGain() = runTest {
+        val f = tmp.newFile()
+        f.writeText("""[{"uid":"a","name":"a","family":"ZIOT","shape":"BULB","ssid":"home","server":"srv","configuredAtEpochMs":1,"apName":"ZIOTA_a"}]""")
+        val r = repo(f, Job())
+        assertEquals(listOf(DEFAULT_TALK_GAIN), r.cameras.first().map { it.talkGain })
+        r.upsert(rec("b", 2))
+        r.update("a") { it.copy(talkGain = 10) }
+        assertEquals(mapOf("b" to DEFAULT_TALK_GAIN, "a" to 10), r.cameras.first().associate { it.uid to it.talkGain })
+    }
+
     @Test fun removeReturnsRecordAndShrinks() = runTest {
         val r = repo(tmp.newFile(), Job())
         r.upsert(rec("a", 1))

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.graphics.asImageBitmap
 import app.openchinacam.data.CameraRecord
 import app.openchinacam.driver.CameraFamily
 import app.openchinacam.driver.CameraShape
@@ -31,6 +32,10 @@ import app.openchinacam.ui.setup.Signature
 import app.openchinacam.ui.setup.Step
 import app.openchinacam.driver.SetupResult
 import app.openchinacam.ui.art.LightState
+import app.openchinacam.ui.live.LiveActions
+import app.openchinacam.ui.live.LivePhase
+import app.openchinacam.ui.live.LiveScreen
+import app.openchinacam.ui.live.LiveState
 import app.openchinacam.ui.theme.OccTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Clock
@@ -103,12 +108,14 @@ class ScreenshotTest {
     private val find = base.copy(scan = ScanState.Results(listOf(apZiot, apRobot, apUnknown)))
     private val network = base.copy(step = Step.NETWORK, scan = ScanState.Results(homes + listOf(apZiot)))
     private val server = base.copy(step = Step.SERVER)
+    private val phoneServer = server.copy(defaultServer = null, phoneIp = "192.168.0.23", serverChoice = ServerChoice.PHONE)
     private val sending = base.copy(step = Step.SEND, sending = true)
     private val done = base.copy(step = Step.DONE, result = SetupResult.Accepted("880012345678"), name = "Korytarz")
 
     @Test @Config(qualifiers = BIG) fun setupFindBig() = shot("setup-find-big", true, setup(find), 32)
     @Test @Config(qualifiers = BIG) fun setupNetworkBig() = shot("setup-network-big", true, setup(network), 32)
     @Test @Config(qualifiers = BIG) fun setupServerBig() = shot("setup-server-big", true, setup(server), 32)
+    @Test @Config(qualifiers = BIG) fun setupServerPhoneBig() = shot("setup-server-phone-big", true, setup(phoneServer), 32)
     @Test @Config(qualifiers = BIG) fun setupSendBig() = shot("setup-send-big", true, setup(sending), 32)
     @Test @Config(qualifiers = BIG) fun setupTurnBig() =
         shot("setup-turn-big", true, setup(done, Signature(-32f, 0f, Phase.REPLY, LightState.HALF)), 32)
@@ -122,8 +129,39 @@ class ScreenshotTest {
     @Test @Config(qualifiers = SMALL) fun setupFindSmall() = shot("setup-find-small", true, setup(find), 36)
     @Test @Config(qualifiers = SMALL) fun setupNetworkSmall() = shot("setup-network-small", true, setup(network), 36)
     @Test @Config(qualifiers = SMALL) fun setupServerSmall() = shot("setup-server-small", true, setup(server), 36)
+    @Test @Config(qualifiers = SMALL) fun setupServerPhoneSmall() = shot("setup-server-phone-small", true, setup(phoneServer), 36)
     @Test @Config(qualifiers = SMALL) fun setupSendSmall() = shot("setup-send-small", true, setup(sending), 36)
     @Test @Config(qualifiers = SMALL) fun setupTurnSmall() =
         shot("setup-turn-small", true, setup(done, Signature(-32f, 0f, Phase.REPLY, LightState.HALF)), 36)
     @Test @Config(qualifiers = SMALL) fun setupDoneSmall() = shot("setup-done-small", true, setup(done, Signature(0f, 1f, Phase.READY)), 36)
+
+    // --- live view: frames are a generated gradient, never camera footage ---
+    private val frame = android.graphics.Bitmap.createBitmap(640, 480, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+        val c = android.graphics.Canvas(b)
+        c.drawRect(0f, 0f, 640f, 480f, android.graphics.Paint().apply {
+            shader = android.graphics.LinearGradient(0f, 0f, 640f, 480f, 0xFFB5651D.toInt(), 0xFF3A1F0C.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        })
+        c.drawRect(220f, 160f, 420f, 400f, android.graphics.Paint().apply { color = 0xFFE9DCC4.toInt() })
+    }.asImageBitmap()
+    private val liveSt = LiveState(LivePhase.LIVE, frame, fps = 8, cameraServer = "192.168.0.23:8882", phoneIp = null)
+    private fun live(st: LiveState, small: Boolean, reveal: Float? = null, cam: CameraRecord = korytarz): @Composable () -> Unit = { LiveScreen(st, cam, LiveActions(), small, reveal) }
+    private val designServer = korytarz.copy(server = "192.168.0.23:8882") // screen 11 shows cam.server; the design uses .23
+    @Test @Config(qualifiers = BIG) fun live09Big() = shot("live-09-big", true, live(liveSt.copy(sound = true), false), 32)
+    @Test @Config(qualifiers = BIG) fun live09aBig() = shot("live-09a-big", true, live(liveSt, false, 0.5f), 32)
+    @Test @Config(qualifiers = BIG) fun live10Big() = shot("live-10-big", true, live(LiveState(), false), 32)
+    @Test @Config(qualifiers = BIG) fun live11Big() = shot(
+        "live-11-big", true, live(LiveState(LivePhase.NOT_REPORTING, phoneIp = "192.168.0.31"), false, cam = designServer), 32,
+    )
+    @Test @Config(qualifiers = BIG) fun live12Big() =
+        shot("live-12-big", true, live(liveSt.copy(night = true, talking = true, talkLevel = 0.6f), false), 32)
+    @Test @Config(qualifiers = BIG) fun live13Big() = shot("live-13-big", false, live(liveSt.copy(light = true), false), 32)
+    @Test @Config(qualifiers = SMALL) fun live09Small() = shot("live-09-small", true, live(liveSt, true), 32)
+    @Test @Config(qualifiers = SMALL) fun live09aSmall() = shot("live-09a-small", true, live(liveSt, true, 0.5f), 32)
+    @Test @Config(qualifiers = SMALL) fun live10Small() = shot("live-10-small", true, live(LiveState(), true), 32)
+    @Test @Config(qualifiers = SMALL) fun live11Small() = shot(
+        "live-11-small", true, live(LiveState(LivePhase.NOT_REPORTING, phoneIp = "192.168.0.31"), true, cam = designServer), 32,
+    )
+    @Test @Config(qualifiers = SMALL) fun live12Small() =
+        shot("live-12-small", true, live(liveSt.copy(night = true, talking = true, talkLevel = 0.6f), true), 32)
+    @Test @Config(qualifiers = SMALL) fun live13Small() = shot("live-13-small", false, live(liveSt.copy(light = true), true), 32)
 }

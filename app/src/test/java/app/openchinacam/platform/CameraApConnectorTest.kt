@@ -158,3 +158,23 @@ class WifiScannerTest {
         assertEquals(listOf("A" to -40, "B" to -60), nets.map { it.ssid to it.levelDbm })
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
+class CameraApHeldNetworkTest {
+    private class Holding : NetworkRequester {
+        override var heldNetwork: android.net.Network? = null
+        override fun request(apSsid: String, onAvailable: (SocketFactory) -> Unit, onGateway: (String) -> Unit, onUnavailable: () -> Unit): AutoCloseable {
+            heldNetwork = org.robolectric.shadows.ShadowNetwork.newInstance(7)
+            onAvailable(SocketFactory.getDefault()); onGateway("192.168.1.1")
+            return AutoCloseable { heldNetwork = null }
+        }
+    }
+
+    @Test fun heldNetworkIsSetDuringBlockAndNullAfter() = runTest {
+        val c = CameraApConnector(Holding())
+        assertNull(c.heldNetwork)
+        c.withCameraNetwork("ap") { _, _ -> assertNotNull(c.heldNetwork) }
+        assertNull(c.heldNetwork)
+    }
+}

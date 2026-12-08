@@ -43,6 +43,29 @@ internal fun ColumnScope.ServerStep(state: SetupState, a: SetupActions, small: B
         Column {
             StepHeadWithLamp(stringResource(R.string.server_title), if (small) null else stringResource(R.string.server_sub), 14f, small)
             Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 20.dp)) {
+                RadioRow(
+                    state.serverChoice == ServerChoice.PHONE, state.phoneIp != null, small, { a.chooseServer(ServerChoice.PHONE) },
+                    stringResource(R.string.server_phone), if (state.phoneIp == null) stringResource(R.string.server_phone_off) else null,
+                ) {
+                    if (state.phoneIp != null) {
+                        Text(
+                            buildAnnotatedString {
+                                withStyle(SpanStyle(color = s.onSurface)) { append("${state.phoneIp}:8882") }
+                                append(stringResource(R.string.server_phone_suffix))
+                            },
+                            style = MaterialTheme.typography.bodyMedium.merge(Tnum), color = s.onSurfaceVariant,
+                        )
+                        Text(
+                            buildAnnotatedString { appendInlineContent("info"); append(" "); append(stringResource(R.string.server_phone_info)) },
+                            Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, color = s.onSurfaceVariant,
+                            inlineContent = mapOf(
+                                "info" to InlineTextContent(Placeholder(18.sp, 18.sp, PlaceholderVerticalAlign.TextCenter)) {
+                                    Icon(painterResource(R.drawable.sym_info), null, Modifier.size(18.dp), tint = s.onSurfaceVariant)
+                                },
+                            ),
+                        )
+                    }
+                }
                 state.defaultServer?.let { d ->
                     RadioRow(
                         state.serverChoice == ServerChoice.MINE, true, small, { a.chooseServer(ServerChoice.MINE) },

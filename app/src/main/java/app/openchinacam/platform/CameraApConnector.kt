@@ -20,9 +20,15 @@ internal interface NetworkRequester {
         onGateway: (String) -> Unit,
         onUnavailable: () -> Unit,
     ): AutoCloseable
+
+    /** The camera AP network while the request is held, else null. */
+    val heldNetwork: Network? get() = null
 }
 
 internal class AndroidNetworkRequester(private val connectivity: ConnectivityManager) : NetworkRequester {
+    @Volatile override var heldNetwork: Network? = null
+        private set
+
     override fun request(
         apSsid: String,
         onAvailable: (SocketFactory) -> Unit,
@@ -37,6 +43,7 @@ internal class AndroidNetworkRequester(private val connectivity: ConnectivityMan
             .build()
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                heldNetwork = network
                 onAvailable(network.socketFactory)
                 connectivity.getLinkProperties(network)?.let { gateway(it)?.let(onGateway) }
             }
@@ -51,7 +58,7 @@ internal class AndroidNetworkRequester(private val connectivity: ConnectivityMan
             runCatching { connectivity.unregisterNetworkCallback(cb) }
             throw e
         }
-        return AutoCloseable { runCatching { connectivity.unregisterNetworkCallback(cb) } }
+        return AutoCloseable { heldNetwork = null; runCatching { connectivity.unregisterNetworkCallback(cb) } }
     }
 
     private fun gateway(lp: LinkProperties): String? =
@@ -70,6 +77,9 @@ interface CameraNetwork {
 
 class CameraApConnector internal constructor(private val requester: NetworkRequester) : CameraNetwork {
     constructor(connectivity: ConnectivityManager) : this(AndroidNetworkRequester(connectivity))
+
+    /** The camera AP network while [withCameraNetwork] holds its request; the phone's LAN address must never come from it. */
+    val heldNetwork: Network? get() = requester.heldNetwork
 
     override suspend fun <T> withCameraNetwork(
         apSsid: String,
