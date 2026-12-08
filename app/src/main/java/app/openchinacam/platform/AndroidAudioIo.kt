@@ -16,15 +16,18 @@ import kotlin.math.sqrt
 private const val RATE = 8000
 private const val FRAME = 320
 
+/** Single-use: after [release] every call is a no-op (startMic returns false). */
 class AndroidAudioIo(private val context: Context) : AudioIo {
     private var track: AudioTrack? = null
     private var pcmBuf = ShortArray(0)
     private var record: AudioRecord? = null
     private var reader: Thread? = null
     @Volatile private var running = false
+    private var released = false
 
     @Synchronized
     override fun play(ulaw: ByteArray) {
+        if (released) return
         val t = track ?: AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
             .setAudioFormat(
@@ -43,6 +46,7 @@ class AndroidAudioIo(private val context: Context) : AudioIo {
     @SuppressLint("MissingPermission")
     @Synchronized
     override fun startMic(onFrame: (alaw: ByteArray, level: Float) -> Unit): Boolean {
+        if (released) return false
         if (running) return true
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return false
         val bufBytes = maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), FRAME * 2 * 4)
@@ -59,33 +63,43 @@ class AndroidAudioIo(private val context: Context) : AudioIo {
                 var n = 0
                 while (n < FRAME && running) {
                     val r = rec.read(pcm, n, FRAME - n)
-                    if (r <= 0) return@Thread
+                    if (r <= 0) { if (running && closeMic(rec) != null) rec.release(); return@Thread }
                     n += r
                 }
-                if (n < FRAME) break
+                if (!running) return@Thread
                 var sum = 0.0
                 for (s in pcm) sum += s.toDouble() * s
-                onFrame(G711.alawFrame(pcm, 0), (sqrt(sum / FRAME) / 32768.0).toFloat())
+                try {
+                    onFrame(G711.alawFrame(pcm, 0), (sqrt(sum / FRAME) / 32768.0).toFloat())
+                } catch (_: Exception) { if (closeMic(rec) != null) rec.release(); return@Thread }
             }
         }, "mic-reader").also { it.start() }
         return true
     }
 
-    override fun stopMic() {
+    /** Clears mic state under the lock and frees [rec], only if it is still the current record. Returns the reader thread. */
+    private fun closeMic(rec: AudioRecord): Thread? {
         val t: Thread?
-        val rec: AudioRecord?
         synchronized(this) {
+            if (record !== rec) return null
             running = false
-            t = reader; rec = record
+            t = reader
             reader = null; record = null
         }
-        // stop() unblocks a pending read(); join bounded so Main is never stuck.
-        try { rec?.stop() } catch (_: IllegalStateException) {}
-        t?.join(500)
-        rec?.release()
+        // stop() unblocks a pending read(); callers join the thread (bounded) before release.
+        try { rec.stop() } catch (_: IllegalStateException) {}
+        return t
+    }
+
+    override fun stopMic() {
+        val rec = synchronized(this) { record } ?: return
+        val t = closeMic(rec)
+        if (t !== Thread.currentThread()) t?.join(500)
+        rec.release()
     }
 
     override fun release() {
+        synchronized(this) { released = true }
         stopMic()
         synchronized(this) {
             track?.release()
